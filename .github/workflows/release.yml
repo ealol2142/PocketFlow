@@ -47,6 +47,8 @@ jobs:
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           mkdir source dist
           git archive "$commit" | tar -xf - -C source
+          # Stamp the exported copy only, leaving the tagged commit untouched.
+          sed -i "s/^const version = .*/const version = \"${TAG#v}\"/" source/server.go
           grep -Fx "const version = \"${TAG#v}\"" source/server.go
       - uses: actions/setup-go@v6
         with:
@@ -94,42 +96,65 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       COMMIT: ${{ needs.build.outputs.commit }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          fetch-depth: 0
       - uses: actions/download-artifact@v7
         with:
           name: pocketflow-${{ github.run_id }}
           path: dist
-      - name: Publish the verified files
+      - name: Publish the Wi-Fi ZIP and checksums
         working-directory: dist
+        shell: bash
         run: |
+          test "$(git rev-parse --verify "refs/tags/$TAG^{commit}")" = "$COMMIT"
           sha256sum --check SHA256SUMS
-          ref=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object)
-          sha=$(jq -r .sha <<< "$ref")
-          if [[ $(jq -r .type <<< "$ref") == tag ]]; then
-            sha=$(gh api "repos/$GH_REPO/git/tags/$sha" --jq .object.sha)
-          fi
-          test "$sha" = "$COMMIT"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # A retry must never replace existing downloads.
             gh release view "$TAG" --json isDraft --jq '.isDraft == false' | grep -Fx true
-            gh release download "$TAG" --dir published -p PocketFlow.app -p PocketFlow-WiFi.zip -p SHA256SUMS
-            (cd published && sha256sum --check SHA256SUMS)
           else
             gh release create "$TAG" --verify-tag --title "PocketFlow ${TAG#v}" \
-              --notes-file notes.md PocketFlow.app PocketFlow-WiFi.zip SHA256SUMS
+              --notes-file notes.md PocketFlow-WiFi.zip SHA256SUMS
           fi
+          gh release download "$TAG" --dir published -p PocketFlow-WiFi.zip -p SHA256SUMS
+          cd published
+          unzip -p PocketFlow-WiFi.zip PocketFlow.app > PocketFlow.app
+          sha256sum --check SHA256SUMS
           gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
-      - name: Update the README button from the latest published release
+      - name: Serve the verified app directly to PocketBook browsers
         shell: bash
         run: |
           latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
-          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          file="repos/$GH_REPO/contents/docs/download.svg"
-          gh api "$file?ref=master" > current.json
-          jq -r .content current.json | base64 --decode > current.svg
-          grep -q 'id="version"' current.svg
-          sed -E "s|(id=\"version\"[^>]*>)[^<]+|\\1$latest|" current.svg > next.svg
-          grep -F ">$latest</text>" next.svg
-          if ! cmp -s current.svg next.svg; then
-            gh api --method PUT "$file" -f branch=master -f sha="$(jq -r .sha current.json)" \
-              -f message="Show $latest on the download button" -f content="$(base64 -w0 next.svg)" --silent
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git show-ref --verify --quiet refs/remotes/origin/downloads; then
+            git switch --track origin/downloads
+          else
+            git switch --orphan downloads
+          fi
+          app=dist/published/PocketFlow.app
+          mkdir -p "$TAG"
+          if [[ -e "$TAG/PocketFlow.app" ]]; then
+            cmp "$app" "$TAG/PocketFlow.app"
+          else
+            cp "$app" "$TAG/PocketFlow.app"
+          fi
+          git add -f "$TAG/PocketFlow.app"
+          if [[ "$TAG" == "$latest" ]]; then
+            cp "$app" PocketFlow.app
+            git add -f PocketFlow.app
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Provide the PocketBook download for $TAG"
+            git push origin HEAD:refs/heads/downloads
+          fi
+          git switch master
+          if [[ "$TAG" == "$latest" ]]; then
+            sed -Ei "s|(id=\"version\"[^>]*>)[^<]+|\\1$TAG|" docs/download.svg
+            grep -F ">$TAG</text>" docs/download.svg
+            if ! git diff --quiet -- docs/download.svg; then
+              git add docs/download.svg
+              git commit -m "Show $TAG on the download button"
+              git push origin HEAD:refs/heads/master
+            fi
           fi

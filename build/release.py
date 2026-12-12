@@ -37,6 +37,7 @@ def package(source, tag, output):
     readme = Path(__file__).resolve().parents[1].joinpath("README.md").read_text()
     install = readme.split("## Install\n", 1)[1].split("## Connect\n", 1)[0].strip()
     install = install.replace("/releases/latest/download/", f"/releases/download/{tag}/")
+    install = install.replace("/downloads/PocketFlow.app", f"/downloads/{tag}/PocketFlow.app")
     notes = f"""PocketFlow {tag} for **PocketBook InkPad 3 Pro (PB740-2, B288)**. Target firmware 6.8.4521.
 
 Browse and transfer books over Wi-Fi, edit EPUB metadata and covers, and convert documents to EPUB with optional English and Russian OCR.

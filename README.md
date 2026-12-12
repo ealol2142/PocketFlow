@@ -6,7 +6,7 @@
 Browse folders, transfer books in both directions and prepare EPUBs in your browser.</p>
 
 <p align="center">
-  <a href="https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.app"><img src="docs/download.svg" width="260" height="46" alt="Download PocketFlow.app for PocketBook"></a>
+  <a href="https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.app"><img src="docs/download.svg" width="260" height="46" alt="Download PocketFlow.app for PocketBook"></a>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@ PocketFlow runs on the reader. Open the address shown on its screen or scan the 
 1. Connect the reader to Wi-Fi. Open **Applications → Browser**.
 2. In the browser, open the menu next to the address bar and choose **Settings**. Find the download folder setting and tap the current folder (usually `Downloads`).
 3. Go up to **Internal storage**, select the existing **`applications`** folder and confirm. The destination should be `/applications`, outside `Downloads`.
-4. On the reader, tap [Download PocketFlow.app](https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.app) and save the file. Wait for the download to finish. An “unsupported format” message can appear when the browser tries to open the app. Dismiss it.
+4. On the reader, tap [Download PocketFlow.app](https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.app) and save the file. Wait for the download to finish. An “unsupported format” message can appear when the browser tries to open the app. Dismiss it.
 5. Restore your previous download folder in the browser settings. Close the browser and open **Applications → User applications → PocketFlow**. If the app is missing, restart the reader once.
 
 ### Install over Wi-Fi from a Mac

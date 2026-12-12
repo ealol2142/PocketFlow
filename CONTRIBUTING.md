@@ -35,6 +35,13 @@ Run `gofmt` on changed Go files. Keep third-party code and notices together. Use
 
 ## Publish a release
 
-Set the version in `server.go` and merge the tested change into `master`. Push an annotated tag such as `v1.2.3` on that commit. The **Release** workflow tests the tag, builds the B288 app, checks its ARM executables and publishes `PocketFlow.app`, `PocketFlow-WiFi.zip` and `SHA256SUMS`. Only the publish job can write to the repository.
+Push a stable version tag on a commit that is already on `master`. For example, to publish version 1.2.3, run the following commands from an up-to-date `master` checkout.
 
-To release an existing tag, choose **Actions → Release → Run workflow**, select `master` and enter the tag. The application and helper come from the tag. The packaging script and installation instructions come from the workflow revision. Published files are never overwritten. The download button points to the latest release and the workflow updates its version in `docs/download.svg`.
+```sh
+git tag -a v1.2.3 -m "PocketFlow 1.2.3"
+git push origin refs/tags/v1.2.3
+```
+
+The **Release** workflow sets the app version from the tag in a temporary source copy, runs the tests and builds for B288. GitHub Releases rejects standalone `.app` attachments. Each release contains `PocketFlow-WiFi.zip` and `SHA256SUMS`. The separate `downloads` branch holds the app for direct installation from the reader. The README button follows the latest published release.
+
+For a tag that predates the workflow, choose **Actions → Release → Run workflow**, select `master` and enter the existing tag. The application and Wi-Fi helper come from the tag. The packaging script and instructions come from the workflow revision. Retries reuse the published ZIP and verify both checksums.
