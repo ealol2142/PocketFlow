@@ -48,7 +48,7 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
   const width = view[2] - view[0], height = view[3] - view[1];
   const textBoxes = lines.map(lineBounds);
   if (!lines.length || !textBoxes.every(box => contains(view, box))) return false;
-  if (lines.some(l => l.code === undefined && /[=∑∏∫√∮∂∇≠≈≤≥]/u.test(l.text))) return false;
+  if (!artwork && lines.some(l => l.code === undefined && /[=∑∏∫√∮∂∇≠≈≤≥]/u.test(l.text))) return false;
   const hasRunBounds = lines.every(l => l.bounds);
   const hasProse = lines.some(l => l.text.trim().length >= 32);
   let state = {matrix:[1,0,0,1,0,0], lineWidth:1, luma:0};
@@ -59,6 +59,11 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
   let paintedPrefix="", inPrefix=printPrefix.length>0;
   const rulePositions = [];
   let clipping = false, drewText = false;
+  // Pale or clipped glyphs must stay in their original rendering. Match the
+  // paint stream exactly to the extracted rows before trusting any positions.
+  const compact=s=>s.normalize("NFKC").replace(/[\s\u00ad]/gu,"");
+  const masked=[];
+  let painted="";
 
   for (let i = 0; i < ops.fnArray.length; i++) {
     const op = ops.fnArray[i], args = ops.argsArray[i];
@@ -104,7 +109,14 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
       case OPS.showSpacedText:
       case OPS.nextLineShowText:
       case OPS.nextLineSetSpacingShowText:
-        if (state.luma > 180 || clipping) return false;
+        if (clipping) return false;
+        if (artwork) {
+          const glyphs=args.at(-1);
+          if (!Array.isArray(glyphs)) return false;
+          const chunk=compact(glyphs.map(g=>g?.unicode||"").join(""));
+          if (chunk && (state.luma>180 || state.clipped)) masked.push([painted.length,painted.length+chunk.length]);
+          painted+=chunk;
+        } else if (state.luma>180) return false;
         if (inPrefix) {
           const glyphs=args.at(-1);
           if (Array.isArray(glyphs)) paintedPrefix+=glyphs.map(g=>g?.unicode||"").join("").replace(/\s/gu,"");
@@ -115,6 +127,15 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         break;
       case OPS.clip:
       case OPS.eoClip: clipping = true; break;
+      case OPS.paintImageXObject:
+      case OPS.paintInlineImageXObject:
+      case OPS.paintImageMaskXObject: {
+        if (!artwork) return false;
+        const box=[Infinity,Infinity,-Infinity,-Infinity];
+        Util.axialAlignedBoundingBox([0,0,1,1],state.matrix,box);
+        artwork.push([box[1],box[3]]);
+        break;
+      }
       case OPS.constructPath: {
         const [paint,[path],bbox] = args;
         if (!clipping && paint === OPS.endPath) break;
@@ -124,8 +145,13 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         Util.axialAlignedBoundingBox(bbox,matrix,box);
         const rect = isRectangle(path);
         if (clipping) {
-          if (!rect || paint !== OPS.endPath) return false;
-          if (!contains(box,view) && !(hasRunBounds && textBoxes.every(b => contains(box,b)))) return false;
+          if (paint !== OPS.endPath) return false;
+          if (!rect || (!contains(box,view) && !(hasRunBounds && textBoxes.every(b => contains(box,b))))) {
+            if (!artwork) return false;
+            // Graphic clips may be local to a diagram. Do not expose text
+            // drawn within such a clip, even if the path is rectangular.
+            state.clipped=true;
+          }
           clipping = false;
           break;
         }
@@ -136,7 +162,7 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         // In the mixed-page pass keep a snapshot and extract prose only from
         // horizontal bands entirely clear of graphical paint.
         if (artwork) {
-          const pad=Math.abs(state.lineWidth*matrix[3])+1;
+          const pad=fill ? 0 : Math.abs(state.lineWidth*matrix[3])/2+.5;
           artwork.push([box[1]-pad,box[3]+pad]);
           break;
         }
@@ -162,6 +188,18 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         break;
       }
       default: return false; // Images, gradients, annotations, masks, forms and other art.
+    }
+  }
+  if (masked.length) {
+    if (printPrefix.length || lines.map(l=>compact(l.text)).join("")!==painted) return false;
+    let start=0, next=0;
+    for (const line of lines) {
+      const end=start+compact(line.text).length;
+      while (next<masked.length && masked[next][1]<=start) next++;
+      if (next<masked.length && masked[next][0]<end) {
+        artwork.push([line.y-line.size*.22,line.y+line.size*.78]);
+      }
+      start=end;
     }
   }
   return drewText && !clipping;

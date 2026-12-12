@@ -48,8 +48,8 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
       return {thumb:new w.Blob([String(number)]),photos:photo===-1 && number===2?1:0};
     }
   })};
-  w.pdfConverter={async convert(file,{coverItem,onCover}) {
-    w.converted={file,coverItem};
+  w.pdfConverter={async convert(file,{coverItem,onCover,pdfTurns}) {
+    w.converted={file,coverItem,pdfTurns};
     if (coverItem) onCover(new w.File(["cover"],"cover.jpg",{type:"image/jpeg"}));
     return new w.File(["converted"],"book.epub",{type:"application/epub+zip"});
   }};
@@ -249,15 +249,22 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   assert.match(q(".current-cover img").src,/key=id0/);
   assert.equal(q(".current-cover span").textContent,"Current cover");
   assert.equal(q(".chosen-cover").hidden,true);
+  assert.equal(q(".image-card"),null);
+  assert.equal(q(".editor-fields .epub-browse").textContent,"Images in this book · 8");
+  q(".epub-browse").click();
+  assert.ok(q("dialog.epub-preview[open]"));
   assert.equal(w.document.querySelectorAll(".image-card").length,6);
   const tile = '[data-key="id1"] ';
   q(tile+".image-turns button:last-child").click();
   q(tile+".pick-image").click();
+  q(".epub-preview .modal-actions .primary").click();
+  assert.equal(q(".image-card"),null);
   assert.equal(q(".chosen-cover img").style.transform,"rotate(90deg)");
   assert.match(q(".chosen-cover img").src,/key=id1/);
   assert.match(q(".current-cover img").src,/key=id0/);
   q(".chosen-cover button").click();
   assert.equal(q(".chosen-cover").hidden,true);
+  q(".epub-browse").click();
   q(tile+".pick-image").click();
   q(".gallery-nav button:last-child").click();
   assert.equal(w.document.querySelectorAll(".image-card").length,2);
@@ -265,6 +272,11 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   q(".gallery-nav button:first-child").click();
   assert.equal(q(tile+".pick-image").getAttribute("aria-pressed"),"true");
   assert.equal(q(tile+".image-thumb img").style.transform,"rotate(90deg)");
+  q(".epub-preview .modal-actions .primary").click();
+  q(".epub-browse").click();
+  q(tile+".image-turns button:last-child").click();
+  q(".epub-preview .modal-actions .secondary").click();
+  assert.equal(q(".chosen-cover img").style.transform,"rotate(90deg)");
   q("#dialog button[type=submit]").click();
   await tick();
   assert.equal(w.lastEdit.get("coverKey"),"id1");
@@ -375,6 +387,7 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   await tick();
   assert.equal(upload.converted.file,edited);
   assert.deepEqual({...upload.converted.coverItem},{number:2,photo:0,angle:270});
+  assert.deepEqual({...upload.converted.pdfTurns},{});
   assert.equal(upload.uploads.length,2);
   const [first,second]=upload.uploads;
   assert.match(first.url,/api\/prepare/);
@@ -389,6 +402,33 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   const received=await new Promise(resolve=>{fileReader.onload=()=>resolve(fileReader.result);fileReader.readAsText(second.data.get("file"));});
   assert.equal(received,"untouched");
   upload.close();
+  const rotated=await page("ru");
+  const r=selector=>rotated.document.querySelector(selector);
+  rotated.test.chooseUpload([new rotated.File(["pdf"],"illustrated.pdf")],"/Books");
+  await tick();
+  r('[data-key="enabled"]').click();
+  await tick();
+  r(".pdf-browse").click();
+  await tick();
+  r(".image-turns button:last-child").click();
+  r(".apply-turn").click();
+  r(".pdf-parts").click();
+  await tick();
+  r(".image-turns button:first-child").click();
+  r(".apply-turn").click();
+  r(".pdf-preview .modal-head button").click();
+  assert.ok(r(".chosen-cover").hidden);
+  assert.match(r(".edit-count").textContent,/· 2/);
+  r(".pdf-browse").click();
+  await tick();
+  assert.equal(r(".saved-angle").textContent,"В книге · 90°");
+  r(".apply-turn").click();
+  r(".pdf-preview .modal-head button").click();
+  r("#start-upload").click();
+  await tick();
+  assert.deepEqual({...rotated.converted.pdfTurns},{"2:0":270});
+  assert.equal(rotated.uploads[0].data.has("cover"),false);
+  rotated.close();
   // Each book reports the source it will actually send, including no cover.
   const sources=await page("en");
   sources.localMetadata={readMetadata:async file=>file.name==="original.epub" ? {cover:new sources.Blob(["art"])} : {}};
@@ -429,7 +469,7 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   const seriesTitle="Основы Python (Библиотека разработчика)";
   const fullName="Иван Орлов — "+seriesTitle+".epub";
   for (const [folder,title,manual,expected] of [
-    ["/A",seriesTitle,"",fullName],
+    ["/A",seriesTitle,"","Иван Орлов — Основы Python.epub"],
     ["/Техническая",seriesTitle,"","Иван Орлов — Основы Python.epub"],
     ["/Техническая",seriesTitle,fullName,fullName],
     ["/Книги/Учебники", "Задачи 📚 ".repeat(16).trim(),"",null]
@@ -457,8 +497,8 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     const shown=manual ? input('[data-key="name"]').value : input('[data-part="filename"]').textContent;
     if (expected) assert.equal(shown,expected);
     if (!manual) {
-      assert.ok(Buffer.byteLength("/mnt/ext1"+folder+"/"+shown)<=120,shown);
-      assert.match(shown,/^Иван Орлов — .+\.epub$/);
+      assert.ok(Buffer.byteLength("/mnt/ext1"+folder+"/"+shown)<=88,shown);
+      assert.match(shown,/^.+\.epub$/);
       assert.equal(shown,Buffer.from(shown).toString("utf8"));
     }
     input("#start-upload").click();
@@ -470,6 +510,22 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     assert.equal(sent.get("cover").name,"cover.jpg");
     client.close();
   }
+  const technical=await page("ru");
+  const field=sel=>technical.document.querySelector(sel);
+  technical.test.chooseUpload([new technical.File(["pdf"],"source.pdf")],"/Техническая");
+  await tick();
+  field('[data-key="enabled"]').click();
+  await tick();
+  const fullTechnicalTitle="Основы геометрии. Практическое руководство для начинающих";
+  field('.meta-fields input[name="title"]').value=fullTechnicalTitle;
+  field('.meta-fields input[name="author"]').value="Автор И. А.";
+  field('.meta-fields input[name="title"]').dispatchEvent(new technical.Event("input",{bubbles:true}));
+  assert.equal(field('[data-part="filename"]').textContent,"Основы геометрии.epub");
+  field("#start-upload").click();
+  await tick();
+  assert.equal(technical.uploads[0].data.get("title"),fullTechnicalTitle);
+  assert.equal(technical.uploads[0].data.get("author"),"Автор И. А.");
+  technical.close();
   const demo = await page("ru",null,"MacIntel","",{preview:true});
   assert.equal(demo.document.querySelector("#device-model").textContent,"Читалка не подключена");
   assert.equal(demo.document.querySelector("#storage-example").hidden,false);

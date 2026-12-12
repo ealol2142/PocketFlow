@@ -93,19 +93,23 @@ By default, uploads keep the original file and filename. Enable **Adapt book** s
 
 **Layout** uses a serif font, 3% side margins and 1.35 line spacing. The InkPad profile also wraps long code lines and fits tables and images to the page. Fixed-layout pages keep their original positioning.
 
-For PDF conversions, **Author — Title** takes the destination folder into account. If the full path is long, PocketFlow shortens the suggested filename by dropping a trailing series label or subtitle first. The full title and author stay in the EPUB. You can always enter a custom filename.
+For PDF conversions, **Author — Title** takes the destination folder into account. For long paths, PocketFlow drops a series label or subtitle from the filename and may use the title alone. The full title and author stay in the EPUB. You can always enter a custom filename.
 
-**Images and covers** · In **Files**, open an EPUB and scroll to **Cover**. Compare the existing cover with your selection. Browse embedded image files six at a time, enlarge an image, rotate it in 90° steps or select **Set as cover**. Select **Save copy** to keep the original book untouched.
+### Images and covers
 
-For PDF uploads, enable **Adapt book** and choose **EPUB**. The **Cover** section shows **No cover selected** until you choose a page, a file or a catalog result. Use **Choose from PDF…** to open a separate window with six pages at a time. Enter a page number to jump to it, or select **Images** to browse individual raster images. Vector graphics are visible on the page itself.
+**EPUB editor** · Open a book in **Files**. The editor shows its current cover or **No cover selected**. Open **Images in this book** to browse six images at a time, enlarge a preview or rotate it in 90° steps. Choose **Set as cover** if you want to replace the cover. Select **Apply** to return to the editor, then **Save a copy**. The original stays intact.
 
-Rotate the preview if needed, then select **Set as cover**. Closing the window without confirming keeps your previous selection. Check the thumbnail and source under **Cover**, or use **Clear selection** to remove the choice. The browser renders the selected page or image at up to 1872 pixels on the long edge for the final EPUB. Uploading the original PDF preserves its contents.
+EPUB rotation supports JPEG, PNG and static GIF up to 8 MiB and 8 megapixels per image. For other browser-readable formats, rotation applies to the new cover only. Inline drawings inside chapter markup do not appear as separate files in the gallery.
 
-Rotation inside the book supports JPEG, PNG and static GIF up to 8 MiB and 8 megapixels per image. For other browser-readable images, rotation applies to the new cover only. Inline drawings inside chapter markup do not appear as separate files in the gallery.
+**PDF upload** · Enable **Adapt book** and choose **EPUB**. Open **Images and cover → PDF pages and images**. Enter a page number or select **Images** to browse raster images on a page. Vector graphics appear in the page preview.
+
+- **Rotate in book** appears after you rotate a preview. It applies the angle to that page or all uses of that image on the page. **Reset in book** removes the correction. A corrected page is saved as a snapshot so its orientation survives conversion. You can still change the text size on other reflowable pages.
+- **Set as cover** uses the preview and its current rotation for the cover. You can choose a cover independently of corrections in the book. Check its thumbnail and source in the upload form. **Clear selection** removes the cover choice.
+- A PDF starts with **No cover selected**. PocketFlow renders the chosen cover at up to 1872 pixels on its long edge and reduces large JPEGs for the Home preview. Uploading the original PDF preserves its contents.
 
 You can also upload a JPEG or PNG or search Apple Books or Open Library. Searches send the query to the selected catalog. Select a result before saving.
 
-**PDF conversion** runs on the computer or phone. Text recognition can take several minutes and may introduce errors. Tables and diagrams may include page snapshots. If the EPUB grows by more than 50% and 512 KiB, you can send either file or skip it. Password-protected PDFs can be transferred unchanged.
+**PDF conversion** runs on the computer or phone. In **Reflowable text with OCR for scans**, PocketFlow extracts digital text directly. A link, diagram or formula can share a page with searchable paragraphs. Complex regions are saved as image fragments in reading order. Pages that cannot be separated safely stay as full images. OCR runs on scans that lack usable text and can take several minutes or introduce errors. The transfer summary counts all pages with text and reports OCR separately. If the EPUB grows by more than 50% and 512 KiB, you can send either file or skip it. Password-protected PDFs can be transferred unchanged.
 
 | Preparation limits | Maximum |
 | --- | --- |

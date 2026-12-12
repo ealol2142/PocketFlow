@@ -1,5 +1,6 @@
 // Preview a local PDF without uploading it or keeping every page in memory.
-import { getDocument, GlobalWorkerOptions, OPS, ImageKind } from "./pdf.min.mjs";
+import { getDocument, GlobalWorkerOptions, ImageKind } from "./pdf.min.mjs";
+import { pagePictures } from "./rotate.mjs";
 import { pdfMetadata } from "./local-metadata.mjs";
 
 const assets = new URL("./",import.meta.url).href;
@@ -20,20 +21,6 @@ export async function openPdfPreview(file) {
       close:()=>task.destroy()
     };
   } catch (e) { await task.destroy(); throw e; }
-}
-
-// Use stable operator order, including repeated XObjects only once per page.
-// Do not index by PDF.js internal object IDs, which can change between loads.
-async function pictures(page) {
-  const {fnArray,argsArray}=await page.getOperatorList();
-  const refs=new Set();
-  for (let i=0;i<fnArray.length;i++) {
-    const op=fnArray[i];
-    if (op===OPS.paintImageXObject || op===OPS.paintInlineImageXObject || op===OPS.paintImageXObjectRepeat) {
-      refs.add(argsArray[i][0]);
-    }
-  }
-  return Array.from(refs);
 }
 
 function paintPicture(canvas,page,ref,edge,angle) {
@@ -87,9 +74,29 @@ export async function renderPdfItem(pdf,number,photo=-1,edge=420,angle=0) {
     canvas.height=Math.max(1,Math.round(viewport.height));
     // Rendering resolves the asynchronous image references in page.objs.
     await page.render({canvas,canvasContext:canvas.getContext("2d"),viewport,background:"#fff"}).promise;
-    const refs=await pictures(page);
-    if (photo>=0) paintPicture(canvas,page,refs[photo],edge,angle);
-    const thumb=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",edge>420 ? .94 : .85));
+    const refs=await pagePictures(page);
+    if (photo>=0) paintPicture(canvas,page,refs[photo].ref,edge,angle);
+    // Bound the thumbnail decoder's work on photo-heavy PDF covers. Keep
+    // small artwork intact and only resample from the original rendering.
+    const encode=(c,q)=>new Promise(resolve=>c.toBlob(resolve,"image/jpeg",q));
+    let thumb=await encode(canvas,edge>420 ? .94 : .85);
+    const target=256*1024;
+    if (edge>420 && thumb?.size>target) {
+      const smaller=document.createElement("canvas");
+      try {
+        for (const limit of [1600,1280,1024,800]) {
+          const ratio=Math.min(1,limit/Math.max(canvas.width,canvas.height));
+          smaller.width=Math.max(1,Math.round(canvas.width*ratio));
+          smaller.height=Math.max(1,Math.round(canvas.height*ratio));
+          const ctx=smaller.getContext("2d");
+          ctx.imageSmoothingQuality="high";
+          ctx.drawImage(canvas,0,0,smaller.width,smaller.height);
+          const candidate=await encode(smaller,.86);
+          if (candidate && candidate.size<thumb.size) thumb=candidate;
+          if (thumb.size<=target) break;
+        }
+      } finally { smaller.width=smaller.height=0; }
+    }
     if (!thumb) throw new Error("Cannot encode PDF preview");
     return {thumb,photos:refs.length};
   } finally {

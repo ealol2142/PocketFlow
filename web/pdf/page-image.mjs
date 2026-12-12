@@ -1,5 +1,6 @@
 // Rendering and compression run on the computer or phone preparing the EPUB.
 import { OPS, Util } from "./pdf.min.mjs";
+import { renderEdits } from "./rotate.mjs";
 import { zlibSync } from "./zip.mjs";
 
 const shortEdge = 1404, longEdge = 1872;
@@ -155,7 +156,7 @@ async function jpeg(canvas, quality) {
     ext:"jpg", media:"image/jpeg"};
 }
 
-export async function pageImage(page, {targetBytes=72*1024}={}) {
+export async function pageImage(page, {targetBytes=72*1024,turns}={}) {
   const box=page.getViewport({scale:1});
   const screenScale=Math.min(shortEdge/Math.min(box.width,box.height), longEdge/Math.max(box.width,box.height));
   let scale=Math.min(screenScale, await nativeImageScale(page,box));
@@ -165,14 +166,19 @@ export async function pageImage(page, {targetBytes=72*1024}={}) {
   if (Math.abs(aspect*box.height/box.width-1)>0.01) {
     scale=Math.min(screenScale,Math.max(scale,128/Math.min(box.width,box.height)));
   }
-  const viewport=page.getViewport({scale});
+  const viewport=page.getViewport({scale,rotation:(page.rotate+(turns?.get(-1)||0))%360});
   const canvas=document.createElement("canvas");
   canvas.width=Math.max(1,Math.round(viewport.width));
   canvas.height=Math.max(1,Math.round(viewport.height));
   let reduced;
   try {
     const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
-    await page.render({canvas,canvasContext:ctx,viewport,background:"#ffffff"}).promise;
+    const params={canvas,canvasContext:ctx,viewport,background:"#ffffff"};
+    if (turns && turns.size>Number(turns.has(-1))) {
+      const angles=new Map(turns);
+      angles.delete(-1);
+      await renderEdits(page,params,angles);
+    } else await page.render(params).promise;
     const width=canvas.width, height=canvas.height;
     const analysis=documentPixels(ctx.getImageData(0,0,width,height).data,width,height);
     const png=analysis.png && {data:analysis.png,width,height,ext:"png",media:"image/png"};
@@ -199,5 +205,52 @@ export async function pageImage(page, {targetBytes=72*1024}={}) {
   } finally {
     canvas.width=canvas.height=0;
     if (reduced) reduced.width=reduced.height=0;
+  }
+}
+
+// Render once and split only on blank scanlines. A failed cut falls back to
+// an intact page, never a truncated equation or two copies of a paragraph.
+export async function pageFragments(page,blocks) {
+  const box=page.getViewport({scale:1});
+  const viewport=page.getViewport({scale:Math.min(shortEdge/Math.min(box.width,box.height),longEdge/Math.max(box.width,box.height))});
+  const canvas=document.createElement("canvas"), crop=document.createElement("canvas");
+  const w=canvas.width=Math.ceil(viewport.width), h=canvas.height=Math.ceil(viewport.height);
+  try {
+    const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
+    await page.render({canvas,canvasContext:ctx,viewport,background:"#fff"}).promise;
+    const pixels=ctx.getImageData(0,0,w,h).data;
+    const row=y=>Math.max(0,Math.min(h,viewport.convertToViewportPoint(0,y)[1]));
+    function blank(y) {
+      for (let i=y*w*4,end=i+w*4;i<end;i+=4)
+        if (pixels[i]<247 || pixels[i+1]<247 || pixels[i+2]<247) return false;
+      return true;
+    }
+    function cut(top,bottom) {
+      const a=Math.max(0,Math.floor(row(top)-viewport.scale*1.5));
+      const b=Math.min(h-1,Math.ceil(row(bottom)+viewport.scale*1.5));
+      const mid=Math.floor((a+b)/2);
+      for (let d=0;mid+d<=b;d++) {
+        if (blank(mid+d)) return mid+d;
+        if (mid-d>=a && blank(mid-d)) return mid-d;
+      }
+      return -1;
+    }
+    for (const [i,block] of blocks.entries()) {
+      if (block.lines) continue;
+      const top=i ? cut(blocks[i-1].lo,block.hi) : 0;
+      const bottom=i+1<blocks.length ? cut(block.lo,blocks[i+1].hi) : h;
+      if (top<0 || bottom<=top) return false;
+      const height=bottom-top;
+      const {png}=documentPixels(pixels.subarray(top*w*4,bottom*w*4),w,height);
+      if (png) block.image={data:png,width:w,height,ext:"png",media:"image/png"};
+      else {
+        crop.width=w; crop.height=height;
+        crop.getContext("2d").drawImage(canvas,0,top,w,height,0,0,w,height);
+        block.image=await jpeg(crop,.85);
+      }
+    }
+    return true;
+  } finally {
+    canvas.width=canvas.height=crop.width=crop.height=0;
   }
 }

@@ -322,7 +322,7 @@ dialog:has(.cover-picker) { width: min(660px,calc(100% - 24px)); }
 .pick-image[aria-pressed=true] { background: var(--blue); color: white; border-color: var(--blue); }
 .image-preview { display:grid; justify-items:center; gap: 8px; background: var(--panel); padding: 10px; }
 .image-preview img { width: min(100%,54vh); aspect-ratio: 1; object-fit: contain; }
-dialog:has(.book-images) .modal-form, dialog:has(.book-images) .cover-picker { min-width:0; grid-template-columns:minmax(0,1fr); }
+dialog:has(.cover-picker) .modal-form, dialog:has(.cover-picker) .cover-picker { min-width:0; grid-template-columns:minmax(0,1fr); }
 @media (max-width: 540px) {
   .image-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .image-card { padding: 6px; }
@@ -333,34 +333,34 @@ dialog:has(.book-images) .modal-form, dialog:has(.book-images) .cover-picker { m
 
 
 html[lang=en] .cover-card[aria-pressed=true]::after { content: "✓ Selected"; }
-dialog[open]:has(#upload-sources) {
+dialog[open]:has(#upload-sources,.editor-fields) {
   --form-inset: clamp(14px, 3vw, 26px);
   display: grid; grid-template-rows: auto minmax(0,1fr) auto;
   width: min(650px,calc(100% - 16px)); max-width: none;
   max-height: min(92vh,960px); max-height: min(92dvh,960px);
   padding: 0; overflow: hidden; font-size: 17px; line-height: 1.5;
 }
-dialog:has(#upload-sources) .modal-head {
+dialog:has(#upload-sources,.editor-fields) .modal-head {
   margin: 0; padding: 10px var(--form-inset); align-items: center;
 }
-dialog:has(#upload-sources) .modal-head h2 { font-size: 24px; }
-dialog:has(#upload-sources) #close-dialog { width: 44px; height: 44px; }
-dialog:has(#upload-sources) #dialog-body, dialog:has(#upload-sources) .modal-form { min-height: 0; min-width: 0; }
-dialog:has(#upload-sources) #dialog-body { padding: 0; display: grid; grid-template-rows: minmax(0,1fr); }
-dialog:has(#upload-sources) .modal-form { grid-template-rows: auto minmax(0,1fr) auto; gap: 0; }
-dialog:has(#upload-sources) .path-note {
+dialog:has(#upload-sources,.editor-fields) .modal-head h2 { font-size: 24px; }
+dialog:has(#upload-sources,.editor-fields) #close-dialog { width: 44px; height: 44px; }
+dialog:has(#upload-sources,.editor-fields) #dialog-body, dialog:has(#upload-sources,.editor-fields) .modal-form { min-height: 0; min-width: 0; }
+dialog:has(#upload-sources,.editor-fields) #dialog-body { padding: 0; display: grid; grid-template-rows: minmax(0,1fr); }
+dialog:has(#upload-sources,.editor-fields) .modal-form { grid-template-rows: auto minmax(0,1fr) auto; gap: 0; }
+dialog:has(#upload-sources,.editor-fields) .path-note {
   margin: 0; padding: 11px var(--form-inset);
   font-size: 16px; background: #eff6fd; border-bottom: 1px solid var(--line); border-radius: 0;
 }
-#upload-sources {
+#upload-sources,.editor-fields {
   overflow-y: auto; overscroll-behavior: contain; min-width: 0;
   padding: 0 var(--form-inset); scroll-padding-block: 12px;
 }
-dialog:has(#upload-sources) .modal-actions {
+dialog:has(#upload-sources,.editor-fields) .modal-actions {
   margin: 0; padding: 12px var(--form-inset); background: var(--panel); border-top: 1px solid var(--line);
 }
-dialog:has(#upload-sources) .modal-actions .btn { font-size: 16px; min-height: 44px; }
-dialog:has(#upload-sources) #dialog-error { margin: 0 var(--form-inset) 8px; }
+dialog:has(#upload-sources,.editor-fields) .modal-actions .btn { font-size: 16px; min-height: 44px; }
+dialog:has(#upload-sources,.editor-fields) #dialog-error { margin: 0 var(--form-inset) 8px; }
 .upload-book { padding: 18px 0 26px; min-width: 0; }
 .upload-book + .upload-book { border-top: 2px solid #b8cad5; }
 .book-file { display: grid; gap: 2px; margin: 0; font-size: 20px; line-height: 1.4; }
@@ -387,7 +387,7 @@ dialog:has(#upload-sources) #dialog-error { margin: 0 var(--form-inset) 8px; }
 }
 .upload-book fieldset:disabled { color: #485b68; }
 .result-name { padding: 10px 13px; border-left: 3px solid #b6c9d6; background: #f5f8fa; }
-.upload-edits h4 {
+.upload-edits h4,.editor-fields h4 {
   margin: 24px 0 10px; padding-top: 18px; border-top: 1px solid var(--line);
   font-size: 20px; line-height: 1.35;
 }
@@ -398,6 +398,13 @@ dialog:has(#upload-sources) #dialog-error { margin: 0 var(--form-inset) 8px; }
 .inline-cover .cover-source-row > * { flex: 1 1 185px; }
 .inline-cover .current-cover:has(img[hidden]) { color: var(--muted); }
 .inline-cover .cover-file:has(input:disabled) { color: #51616b; background: #f0f3f5; }
+.editor-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; padding-block: 16px; }
+.editor-fields h4 { margin-top: 6px; }
+.edit-count { margin: 10px 0; }
+.edit-count small { display: block; font-size: .95rem; }
+.saved-angle { position: absolute; bottom: 5px; left: 5px; background: #174272; color: white; padding: 2px 7px; border-radius: 5px; font-size: .82rem; }
+dialog.pdf-preview.epub-preview[open] { grid-template-rows: auto auto minmax(0,1fr) auto; }
+.epub-preview .modal-actions { padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 dialog.pdf-preview[open] {
   display: grid; grid-template-rows: auto auto minmax(0,1fr);
   width: min(700px,calc(100% - 16px)); max-width: none;
@@ -427,9 +434,9 @@ dialog.pdf-preview[open] {
 .inline-cover .cover-title,.inline-cover .mini { font-size: 16px; }
 .inline-cover .mini { min-height: 44px; }
 @media (max-height: 460px) {
-  dialog[open]:has(#upload-sources) { display: block; overflow-y: auto; }
-  dialog:has(#upload-sources) #dialog-body { display: block; }
-  #upload-sources { overflow: visible; }
+  dialog[open]:has(#upload-sources,.editor-fields) { display: block; overflow-y: auto; }
+  dialog:has(#upload-sources,.editor-fields) #dialog-body { display: block; }
+  #upload-sources,.editor-fields { overflow: visible; }
 }
 @media (max-width: 480px) {
   .book-grid,.meta-fields { grid-template-columns: minmax(0,1fr); }

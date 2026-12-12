@@ -2,6 +2,7 @@
 import { getDocument, GlobalWorkerOptions, AnnotationMode } from "./pdf.min.mjs";
 import { scanChapters } from "./scan-chapters.mjs";
 import { readScanLayer } from "./scan-layer.mjs";
+import { mixedPage } from "./mixed-page.mjs";
 import { pageImage } from "./page-image.mjs";
 import { codeBlocks } from "./code-lines.mjs";
 import { printMargins } from "./print-page.mjs";
@@ -55,42 +56,6 @@ function linesFrom(items) {
   return {lines,complex};
 }
 
-function printedProse(page, ops, lines, styles, prefix) {
-  // Tables, chart labels, formulae and code keep their original appearance
-  // in the accompanying snapshot. Only continuous prose gets a second form.
-  const prose = lines.filter(l => {
-    const words = l.text.match(/\p{L}{2,}/gu) || [];
-    if (words.length < 2 || !l.bounds || l.dir === "rtl" || /[�\p{Co}]/u.test(l.text)) return false;
-    let right = l.x;
-    return l.runs.filter(r=>r.str.trim()).every(r=>{
-      const [a,b,c,d,x,y]=r.transform;
-      const ordinary=a>0 && d>0 && !b && !c && r.dir!=="ttb" && Math.abs(y-l.y)<.45*l.size &&
-        x-right<2*l.size && x>=right-.5*l.size;
-      right=x+r.width;
-      return ordinary;
-    });
-  });
-  if (!prose.some(l=>l.text.length>=40) || !codeBlocks(prose,styles,page) || prose.some(l=>l.code!==undefined)) return "";
-  const artwork=[];
-  if (!canReflowPage(page,ops,prose,prefix,artwork)) return "";
-  const bands=[];
-  for (const interval of artwork.sort((a,b)=>a[0]-b[0])) {
-    const last=bands.at(-1);
-    if (last && interval[0]<=last[1]) last[1]=Math.max(last[1],interval[1]);
-    else bands.push(interval);
-  }
-  const safe=new Set(prose.filter(l=>bands.every(([low,high])=>l.bounds[3]<low || high<l.bounds[1])));
-  if (![...safe].some(l=>l.text.length>=40)) return "";
-  const sections=[];
-  let section=[];
-  for (const line of lines) {
-    if (safe.has(line)) section.push(line);
-    else if (section.length) { sections.push(textBody(section)); section=[]; }
-  }
-  if (section.length) sections.push(textBody(section));
-  return sections.join("\n");
-}
-
 function textBody(lines) {
   const sizes=lines.map(l=>l.size).sort((a,b)=>a-b);
   const normal=sizes[Math.floor(sizes.length/2)] || 12;
@@ -118,6 +83,9 @@ function textBody(lines) {
       continue;
     }
     const value=l.text.trim();
+    if (/\.{5,}\s*\d+$/u.test(value)) {
+      finish(); blocks.push('<p dir="auto">'+xml(value.replace(/\.{5,}/gu," … "))+'</p>'); last=undefined; continue;
+    }
     if(l.size>1.24*normal && value.length<160){
       finish(); blocks.push('<h2 dir="auto">'+xml(value)+'</h2>');last=undefined;continue;
     }
@@ -185,7 +153,7 @@ async function chapterLinks(pdf, chapterStarts) {
   catch { return ""; } // Broken bookmark data must not prevent conversion.
 }
 
-export async function convert(file,{pages=false,mode=pages ? "images" : "text",coverItem,onCover,onProgress=()=>{},onResult=()=>{}}={}) {
+export async function convert(file,{pages=false,mode=pages ? "images" : "text",coverItem,onCover,pdfTurns={},onProgress=()=>{},onResult=()=>{}}={}) {
   if(file.size>maxBytes) throw new Error("Для обработки в браузере выберите PDF до 192 МиБ.");
   const task=getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:assets+"cmaps/",cMapPacked:true,
     standardFontDataUrl:assets+"standard_fonts/",wasmUrl:assets+"wasm/",iccUrl:assets+"iccs/",
@@ -212,7 +180,7 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",c
     const manifest=[], spine=[], toc=[];
     const imagesSeen = new Map(), runningHeads = new Set();
     const targetBytes = Math.max(24*1024, Math.min(112*1024, Math.ceil(file.size/pdf.numPages)));
-    let total=0, imagePages=0, layerPages=0, ocrPages=0, illustratedPages=0;
+    let total=0, imagePages=0, layerPages=0, ocrPages=0, illustratedPages=0, fragmentPages=0, fragmentCount=0;
     const chapterStarts=new Map(), destinations=new Map();
     const outline = await chapterLinks(pdf, chapterStarts);
     function writeChapter(n, title, content, view="") {
@@ -223,13 +191,23 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",c
       return body.length;
     }
     const continuous=scanChapters({writeChapter, destinations, chapterStarts, escape:xml});
+    const edits=new Map();
+    for (const [key,angle] of Object.entries(pdfTurns)) {
+      const [number,photo]=key.split(":").map(Number);
+      if (!Number.isInteger(number) || number<1 || number>pdf.numPages || !Number.isInteger(photo) || photo< -1 ||
+          ![90,180,270].includes(angle)) throw new Error("Некорректный поворот в PDF.");
+      if (!edits.has(number)) edits.set(number,new Map());
+      edits.get(number).set(photo,angle);
+    }
     for(let n=1;n<=pdf.numPages;n++){
       onProgress(n,pdf.numPages);
       const page=await pdf.getPage(n);
       try{
         const pageTitle="Страница "+n;
-        let content="",view="",scan=null,printedExcerpt="";
-        if(mode!=="images"){
+        let content="",view="",scan=null;
+        // A manually corrected page must not be replaced by its old text layer.
+        const turns=edits.get(n);
+        if(mode!=="images" && !turns){
           const text=await page.getTextContent({includeMarkedContent:mode==="text"});
           const print=mode==="text" && printMargins(text.items,page,n,runningHeads);
           const {lines,complex}=linesFrom(print ? print.items : text.items);
@@ -253,22 +231,33 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",c
               scan = await recognizer.recognize(page);
               if (scan.paragraphs.length) ocrPages++;
             } else if (scan?.paragraphs?.length) layerPages++;
-            else if (!scan && chars && !(await page.getAnnotations({intent:"display"})).length) {
+            else if (!scan && chars && (await page.getAnnotations({intent:"display"})).every(a=>a.subtype==="Link" && !a.hasAppearance)) {
               ops ||= await page.getOperatorList({annotationMode:AnnotationMode.ENABLE});
-              printedExcerpt=printedProse(page,ops,lines,text.styles,print?.prefix);
+              const blocks=await mixedPage(page,ops,lines,text.styles,print?.prefix);
+              const count=blocks?.filter(b=>b.image).length;
+              // Leave space in the reader's ZIP index for all remaining pages.
+              if (blocks && fragmentCount+count<=8000) {
+                content=blocks.map((block,i)=>{
+                  if (block.lines) return textBody(block.lines);
+                  const stored=registerImage(zip,manifest,imagesSeen,block.image,n+"-"+i);
+                  total+=stored.added;
+                  return '<figure style="margin:0.35em 0"><img src="'+stored.name+'" style="width:100%;height:auto" alt="Фрагмент страницы '+n+'"/></figure>';
+                }).join("\n");
+                if (count) fragmentPages++;
+                fragmentCount+=count;
+              }
             }
           }
         }
         const hasScanText = !!scan?.paragraphs?.length;
         let illustration="";
         if (!content && (!hasScanText || scan.illustrated || scan.uncertain)) {
-          const img = await pageImage(page,{targetBytes});
+          const img = await pageImage(page,{targetBytes,turns});
           const stored = registerImage(zip,manifest,imagesSeen,img,n);
           total += stored.added;
-          if (hasScanText || printedExcerpt) {
+          if (hasScanText) {
             illustratedPages++;
             illustration='<figure style="margin:1em 0"><img src="'+stored.name+'" style="width:100%;height:auto" alt="Оригинал страницы '+n+'"/><figcaption>Оригинал страницы '+n+'</figcaption></figure>';
-            if (printedExcerpt) content=printedExcerpt+illustration;
           } else {
             imagePages++;
             view='<meta name="viewport" content="width='+img.width+', height='+img.height+'"/><style type="text/css">html,body{margin:0;padding:0}img{display:block;width:100%;height:auto;max-width:100%}</style>';
@@ -305,7 +294,7 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",c
     const id="urn:uuid:"+[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-");
     zip["OEBPS/book.opf"]=strToU8(header+'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">'+xml(id)+'</dc:identifier><dc:title>'+xml(title)+'</dc:title><dc:language>'+xml(language)+'</dc:language>'+(author?'<dc:creator>'+xml(author)+'</dc:creator>':'')+(isbn?'<dc:identifier>'+xml(isbn)+'</dc:identifier>':'')+'<meta property="dcterms:modified">'+new Date().toISOString().replace(/\.\d{3}Z$/,"Z")+'</meta>'+(imagePages===pdf.numPages?'<meta property="rendition:layout">pre-paginated</meta>':'')+'</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'+manifest.join("")+'</manifest><spine>'+spine.join("")+'</spine></package>');
     const packed=zipSync(zip,{level:6});
-    onResult({totalPages:pdf.numPages, textPages:pdf.numPages-imagePages, layerPages,ocrPages,illustratedPages,imagePages});
+    onResult({totalPages:pdf.numPages, textPages:pdf.numPages-imagePages, layerPages,ocrPages,illustratedPages,fragmentPages,imagePages});
     return new File([packed],(name||"Книга")+".epub",{type:"application/epub+zip"});
   }catch(err){
     if(err?.name==="PasswordException") throw new Error("PDF требует пароль. Для подготовки выберите доступную копию или отправьте PDF без изменений.");

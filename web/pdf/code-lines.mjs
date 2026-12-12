@@ -1,6 +1,6 @@
 // Position is significant in a listing. PDF.js usually puts an indent in the
 // first glyph's x coordinate, and may report a wide gap as one synthetic space.
-const knownFixed = /courier|consolas|lucida.?console|menlo|monaco|typewriter|monospace|(?:liberation|dejavusans|sourcecodepro|inconsolata|noto.?sans)mono|sourcecodepro|inconsolata/i;
+const knownFixed = /courier|consolas|lucida.?console|menlo|ubuntumono|monaco|typewriter|monospace|(?:liberation|dejavusans|sourcecodepro|inconsolata|noto.?sans)mono|sourcecodepro|inconsolata/i;
 const marginNumber = /^[①-⑳❶-❿⓫-⓴]$/u;
 const unrenderable = /[\uE000-\uF8FF]/u;
 const codeSyntax = /^(?:>>>\s|(?:async\s+)?def\s+[\p{L}_][\w\p{L}]*\s*\(|class\s+[\p{L}_][\w\p{L}]*\s*[(:]|(?:for\s+.+\s+in\s+|if\s+|elif\s+|while\s+).+:\s*$)/u;
