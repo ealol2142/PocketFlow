@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="46" viewBox="0 0 260 46" role="img" aria-labelledby="title">
+  <title id="title">Download PocketFlow for PocketBook</title>
+  <rect width="260" height="46" rx="9" fill="#174ac7"/>
+  <path d="M24 13v14m-6-6 6 6 6-6m-15 6v5h18v-5" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="151" y="7" width="102" height="32" rx="6" fill="#103997"/>
+  <g font-family="Verdana,DejaVu Sans,sans-serif" font-weight="bold" text-anchor="middle">
+    <text x="92" y="29" font-size="16" fill="white">Download</text>
+    <text id="version" x="202" y="28" font-size="14" fill="#b8f4ff">v1.0.0</text>
+  </g>
+</svg>

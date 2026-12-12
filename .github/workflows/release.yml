@@ -1,0 +1,135 @@
+name: Release
+run-name: Release ${{ inputs.tag || github.ref_name }}
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag (e.g. v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Export the exact tagged source
+        id: source
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" origin/master
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$commit" = "$(git rev-parse HEAD)"
+          else
+            test "$GITHUB_REF" = refs/heads/master
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          mkdir source dist
+          git archive "$commit" | tar -xf - -C source
+          grep -Fx "const version = \"${TAG#v}\"" source/server.go
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: source/go.mod
+          cache: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Test the tagged version
+        working-directory: source
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+          build/test-host
+          npm install --prefix "$RUNNER_TEMP/web" --ignore-scripts --no-audit --no-fund jsdom@26.1.0
+          NODE_PATH="$RUNNER_TEMP/web/node_modules" node build/test-web.cjs
+      - name: Build and validate the B288 package
+        run: |
+          echo 'ziglang==0.13.0 --hash=sha256:3ce0c9f16547e5d61b32e0d226926e9a2552ef4b91fccf7ab5ea1a623a77824b' > "$RUNNER_TEMP/zig.txt"
+          python3 -m pip install --require-hashes --no-deps --only-binary=:all: \
+            --target "$RUNNER_TEMP/tools" -r "$RUNNER_TEMP/zig.txt"
+          export ZIG="$RUNNER_TEMP/tools/ziglang/zig"
+          test "$("$ZIG" version)" = 0.13.0
+          source/build/device dist/PocketFlow.app
+          python3 build/release.py source "$TAG" dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pocketflow-${{ github.run_id }}
+          overwrite: true
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: publish-pocketflow
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      COMMIT: ${{ needs.build.outputs.commit }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: pocketflow-${{ github.run_id }}
+          path: dist
+      - name: Publish the verified files
+        working-directory: dist
+        run: |
+          sha256sum --check SHA256SUMS
+          ref=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object)
+          sha=$(jq -r .sha <<< "$ref")
+          if [[ $(jq -r .type <<< "$ref") == tag ]]; then
+            sha=$(gh api "repos/$GH_REPO/git/tags/$sha" --jq .object.sha)
+          fi
+          test "$sha" = "$COMMIT"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # A retry must never replace existing downloads.
+            gh release view "$TAG" --json isDraft --jq '.isDraft == false' | grep -Fx true
+            gh release download "$TAG" --dir published -p PocketFlow.app -p PocketFlow-WiFi.zip -p SHA256SUMS
+            (cd published && sha256sum --check SHA256SUMS)
+          else
+            gh release create "$TAG" --verify-tag --title "PocketFlow ${TAG#v}" \
+              --notes-file notes.md PocketFlow.app PocketFlow-WiFi.zip SHA256SUMS
+          fi
+          gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+      - name: Update the README button from the latest published release
+        shell: bash
+        run: |
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          file="repos/$GH_REPO/contents/docs/download.svg"
+          gh api "$file?ref=master" > current.json
+          jq -r .content current.json | base64 --decode > current.svg
+          grep -q 'id="version"' current.svg
+          sed -E "s|(id=\"version\"[^>]*>)[^<]+|\\1$latest|" current.svg > next.svg
+          grep -F ">$latest</text>" next.svg
+          if ! cmp -s current.svg next.svg; then
+            gh api --method PUT "$file" -f branch=master -f sha="$(jq -r .sha current.json)" \
+              -f message="Show $latest on the download button" -f content="$(base64 -w0 next.svg)" --silent
+          fi

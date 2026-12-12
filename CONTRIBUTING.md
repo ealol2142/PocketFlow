@@ -32,3 +32,9 @@ For changes to the reader UI, build the app and check both orientations, touch c
 For web changes, check both languages, one narrow screen, multi-book uploads and filenames that contain non-Latin characters. Add UI translations to `web/i18n.js`. Keep user metadata separate from interface translations.
 
 Run `gofmt` on changed Go files. Keep third-party code and notices together. Use small synthetic books for regression tests.
+
+## Publish a release
+
+Set the version in `server.go` and merge the tested change into `master`. Push an annotated tag such as `v1.2.3` on that commit. The **Release** workflow tests the tag, builds the B288 app, checks its ARM executables and publishes `PocketFlow.app`, `PocketFlow-WiFi.zip` and `SHA256SUMS`. Only the publish job can write to the repository.
+
+To release an existing tag, choose **Actions → Release → Run workflow**, select `master` and enter the tag. The application and helper come from the tag. The packaging script and installation instructions come from the workflow revision. Published files are never overwritten. The download button points to the latest release and the workflow updates its version in `docs/download.svg`.

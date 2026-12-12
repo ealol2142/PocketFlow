@@ -6,7 +6,12 @@
 Browse folders, transfer books in both directions and prepare EPUBs in your browser.</p>
 
 <p align="center">
+  <a href="https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.app"><img src="docs/download.svg" width="260" height="46" alt="Download PocketFlow.app for PocketBook"></a>
+</p>
+
+<p align="center">
   <a href="#install">Install</a> ·
+  <a href="https://github.com/ealol2142/PocketFlow/releases/latest">Release notes</a> ·
   <a href="#prepare-a-book">Prepare a book</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -21,14 +26,24 @@ PocketFlow runs on the reader. Open the address shown on its screen or scan the 
 
 ## Install
 
-Build `PocketFlow.app` using the steps below. To install over Wi-Fi from a Mac, keep the app next to [PocketFlow-WiFi.command](PocketFlow-WiFi.command). The helper requires Python 3.
+### Download directly on your PocketBook
 
-1. Connect your Mac and reader to the same network. Run `./PocketFlow-WiFi.command` in Terminal and note the address it prints. The helper serves the installer for up to an hour.
-2. On the PocketBook, open the browser settings. Choose the **applications** folder in internal storage as the download destination.
-3. Open the address printed on your Mac. Save **PocketFlow.app**. If the browser cannot open the file, check the applications menu. Restart the reader if the app is missing.
-4. Stop the Mac helper with **Ctrl+C**. Open **Applications → User applications → PocketFlow** on the reader.
+1. Connect the reader to Wi-Fi. Open **Applications → Browser**.
+2. In the browser, open the menu next to the address bar and choose **Settings**. Find the download folder setting and tap the current folder (usually `Downloads`).
+3. Go up to **Internal storage**, select the existing **`applications`** folder and confirm. The destination should be `/applications`, outside `Downloads`.
+4. On the reader, tap [Download PocketFlow.app](https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.app) and save the file. Wait for the download to finish. An “unsupported format” message can appear when the browser tries to open the app. Dismiss it.
+5. Restore your previous download folder in the browser settings. Close the browser and open **Applications → User applications → PocketFlow**. If the app is missing, restart the reader once.
 
-You can also copy the app directly into the reader’s `applications/` folder over USB. Run only one version at a time.
+### Install over Wi-Fi from a Mac
+
+Private releases require a GitHub account with access. If the reader cannot sign in or load GitHub, use a Mac with Python 3 on the same trusted Wi-Fi network.
+
+1. On the Mac, download [PocketFlow-WiFi.zip](https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow-WiFi.zip) and unzip it. Keep `PocketFlow.app` and `PocketFlow-WiFi.command` together.
+2. Open Terminal in the extracted folder and run `python3 PocketFlow-WiFi.command`. Leave Terminal open.
+3. Follow steps 1–3 above on the reader. Type the local address printed in Terminal, including `/PocketFlow.app`, in the browser address bar. Save the file.
+4. Press **Ctrl+C** on the Mac to stop sharing. Follow step 5 above to launch PocketFlow. The helper stops automatically after one hour.
+
+You can also copy `PocketFlow.app` into `applications/` over USB. Run only one version at a time.
 
 ## Connect
 
