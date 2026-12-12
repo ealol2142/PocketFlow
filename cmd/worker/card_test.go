@@ -12,6 +12,16 @@ import (
 )
 
 func TestConnectionCardMatchesNativeMatrix(t *testing.T) {
+	for _, lang := range []string{"ru", "en"} {
+		t.Run(lang, func(t *testing.T) {
+			t.Setenv("POCKETFLOW_LANG", lang)
+			checkCard(t, lang)
+		})
+	}
+}
+
+func checkCard(t *testing.T, lang string) {
+	t.Helper()
 	dir := t.TempDir()
 	matrix, card := filepath.Join(dir, "qr.txt"), filepath.Join(dir, "card.epub")
 	const address = "http://192.168.123.254:8787"
@@ -55,7 +65,15 @@ func TestConnectionCardMatchesNativeMatrix(t *testing.T) {
 	if !bytes.Contains(part("card.xhtml"), []byte(address)) || !bytes.Contains(part("card.xhtml"), []byte(`src="qr.png"`)) {
 		t.Fatal("missing human-readable URL or QR image")
 	}
-	for _, label := range []string{"PocketFlow", "В той же сети Wi-Fi", "On the same Wi-Fi", "Stop server"} {
+	want, avoid := "Остановить сервер", "Stop server"
+	if lang == "en" {
+		want, avoid = avoid, want
+	}
+	if bytes.Contains(part("card.xhtml"), []byte(avoid)) ||
+		!bytes.Contains(part("content.opf"), []byte("<dc:language>"+lang+"</dc:language>")) {
+		t.Fatal("incorrect language in recovery EPUB")
+	}
+	for _, label := range []string{"PocketFlow", want, `xml:lang="` + lang + `"`} {
 		if !bytes.Contains(part("card.xhtml"), []byte(label)) {
 			t.Fatalf("missing caption %q", label)
 		}

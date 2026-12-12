@@ -81,18 +81,24 @@ func writeCard(w io.Writer, address string, code *qrcode.QRCode) error {
 		return err
 	}
 	url := html.EscapeString(address)
+	lang := "en"
+	hint := "Connect both devices to the same Wi-Fi network. Scan the QR code or open the address in your browser."
+	note := "No password required. Sharing stops in 15 minutes. To stop sooner, choose Device → Stop server."
+	if os.Getenv("POCKETFLOW_LANG") == "ru" {
+		lang = "ru"
+		hint = "В той же сети Wi-Fi отсканируйте QR-код или откройте адрес в браузере."
+		note = "Доступ без пароля на 15 минут. Для отключения выберите «Устройство» → «Остановить сервер»."
+	}
 	card := `<?xml version="1.0" encoding="utf-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ru"><head><title>PocketFlow</title>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="` + lang + `"><head><title>PocketFlow</title>
 <style type="text/css">body { text-align: center; margin: 0; } h1,p { margin: 0.25em 0; } img { width: 34%; height: auto; } .url { font-weight: bold; }</style></head><body>
 <h1>PocketFlow</h1><p class="url">` + url + `</p>
 <p><img src="qr.png" alt="PocketFlow QR"/></p>
-<p>В той же сети Wi-Fi отсканируйте QR-код или откройте адрес в браузере.</p>
-<p xml:lang="en">On the same Wi-Fi, scan the QR code or open the address in your browser.</p>
-<p>Доступ без пароля на 15 минут. Для отключения выберите «Устройство» → «Остановить сервер».</p>
-<p xml:lang="en">No password required. Sharing stops in 15 minutes. To stop sooner, choose Device → Stop server.</p></body></html>`
+<p>` + hint + `</p>
+<p>` + note + `</p></body></html>`
 	for _, file := range []struct{ name, data string }{
 		{"META-INF/container.xml", `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`},
-		{"content.opf", `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">` + url + `</dc:identifier><dc:title>PocketFlow Wi-Fi</dc:title><dc:language>ru</dc:language><dc:language>en</dc:language></metadata><manifest><item id="card" href="card.xhtml" media-type="application/xhtml+xml"/><item id="qr" href="qr.png" media-type="image/png"/><item id="toc" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="toc"><itemref idref="card"/></spine></package>`},
+		{"content.opf", `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">` + url + `</dc:identifier><dc:title>PocketFlow Wi-Fi</dc:title><dc:language>` + lang + `</dc:language></metadata><manifest><item id="card" href="card.xhtml" media-type="application/xhtml+xml"/><item id="qr" href="qr.png" media-type="image/png"/><item id="toc" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="toc"><itemref idref="card"/></spine></package>`},
 		{"toc.ncx", `<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="` + url + `"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>PocketFlow</text></docTitle><navMap><navPoint id="card" playOrder="1"><navLabel><text>PocketFlow</text></navLabel><content src="card.xhtml"/></navPoint></navMap></ncx>`},
 		{"card.xhtml", card},
 	} {

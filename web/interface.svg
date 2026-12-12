@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <g id="sheet">
+      <path fill="#ccdef6" d="M15 4h23l15 15v36q0 5-5 5H15q-5 0-5-5V9q0-5 5-5Z"/>
+      <path fill="#86a9d4" d="M38 4v11q0 4 4 4h11Z"/>
+      <path fill="none" stroke="#5178a5" stroke-width="3.4" d="M18 21h13M18 29h26M18 37h26M18 45h19"/>
+    </g>
+    <g id="volume">
+      <rect x="10" y="4" width="44" height="56" rx="6"/>
+      <path fill="#fff" d="M21 4h3v56h-3zM36 4h10v22l-5-3.5-5 3.5Z"/>
+      <path stroke="#fff" stroke-width="3" d="M29 39h17M29 46h11"/>
+    </g>
+    <g id="disk">
+      <rect x="3" y="13" width="58" height="38" rx="8" fill="#3767ae"/>
+      <path stroke="#fff" stroke-width="5" d="M12 32h23"/>
+      <circle cx="49" cy="32" r="4.5" fill="#69e7bb"/>
+    </g>
+    <g id="folder-body">
+      <path fill="#f59c21" d="M3 17q0-6 6-6h15l7 7h24q6 0 6 6v25q0 6-6 6H9q-6 0-6-6Z"/>
+      <path fill="#ffc744" d="M3 24h58v25q0 6-6 6H9q-6 0-6-6Z"/>
+    </g>
+  </defs>
+  <symbol id="library" viewBox="0 0 96 88">
+    <path fill="#123eac" d="M4 21q0-9 9-9h23l11 11h36q9 0 9 9v36q0 9-9 9H13q-9 0-9-9Z"/>
+    <rect x="54" y="8" width="27" height="42" rx="3" fill="#5dcbed"/>
+    <rect x="18" y="21" width="54" height="30" rx="3" fill="#fff"/>
+    <path fill="#2863ef" d="M4 32h88v36q0 9-9 9H13q-9 0-9-9Z"/>
+    <path fill="none" stroke="#fff" stroke-width="5" d="M17 48h28M17 58h18"/>
+    <path fill="#9be9ff" d="M66 32h13v25l-6.5-5-6.5 5Z"/>
+  </symbol>
+  <symbol id="folder" viewBox="0 0 64 64"><use xlink:href="#folder-body"/></symbol>
+  <symbol id="new-folder" viewBox="0 0 64 64">
+    <use xlink:href="#folder-body"/>
+    <circle cx="47" cy="45" r="17" fill="#144cc6"/>
+    <path d="M47 36v18m-9-9h18" stroke="#fff" stroke-width="4.5"/>
+  </symbol>
+  <symbol id="epub" viewBox="0 0 64 64"><use xlink:href="#volume" fill="#07967d"/></symbol>
+  <symbol id="fb2" viewBox="0 0 64 64"><use xlink:href="#volume" fill="#7d58d3"/></symbol>
+  <symbol id="file" viewBox="0 0 64 64"><use xlink:href="#sheet"/></symbol>
+  <symbol id="pdf" viewBox="0 0 64 64">
+    <use xlink:href="#sheet"/>
+    <rect x="3" y="24" width="56" height="29" rx="5" fill="#d74343"/>
+    <path d="M12 46V31H18Q23 31 22 36Q22 40 12 40M28 31V46H32Q38 46 38 38T32 31ZM43 46V31H53M43 38H51" fill="none" stroke="white" stroke-width="3.4"/>
+  </symbol>
+  <symbol id="doc" viewBox="0 0 64 64">
+    <use xlink:href="#sheet"/>
+    <rect x="3" y="24" width="40" height="32" rx="5" fill="#285bd7"/>
+    <path d="M11 31l6 18 6-14 6 14 6-18" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="drive" viewBox="0 0 64 64"><use xlink:href="#disk"/></symbol>
+  <symbol id="send" viewBox="0 0 64 64">
+    <path d="M32 42V6M15 23 32 6l17 17M7 38v12q0 6 6 6h38q6 0 6-6V38" fill="none" stroke="#215ce0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="reader" viewBox="0 0 64 64">
+    <rect x="9" y="2" width="46" height="60" rx="7" fill="#173766"/>
+    <rect x="14" y="7" width="36" height="43" rx="2" fill="#fff"/>
+    <path stroke="#2863ef" stroke-width="3" d="M20 16h15M20 24h24M20 31h24M20 38h19"/>
+    <rect x="26" y="54" width="12" height="4" rx="2" fill="#90e8ff"/>
+  </symbol>
+</svg>

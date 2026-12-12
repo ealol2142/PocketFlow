@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "session.h"
+#include "language.h"
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
@@ -16,11 +17,11 @@ static int control = -1;
 
 static char *status_text(int status) {
     char line[180];
-    if (WIFEXITED(status) && WEXITSTATUS(status)==0) return strdup("Доступ остановлен.\nSharing stopped.");
+    if (WIFEXITED(status) && WEXITSTATUS(status)==0) return strdup(ui_text("Доступ остановлен.", "Sharing stopped."));
     if (WIFSIGNALED(status))
-        snprintf(line,sizeof(line),"Сервер остановлен сигналом %d.\nServer stopped by signal.",WTERMSIG(status));
+        snprintf(line,sizeof(line),ui_text("Сервер остановлен сигналом %d.", "Server stopped by signal %d."),WTERMSIG(status));
     else
-        snprintf(line,sizeof(line),"Сервер завершился с кодом %d.\nServer exited.",WIFEXITED(status) ? WEXITSTATUS(status) : -1);
+        snprintf(line,sizeof(line),ui_text("Сервер завершился с кодом %d.", "Server exited with code %d."),WIFEXITED(status) ? WEXITSTATUS(status) : -1);
     return strdup(line);
 }
 
@@ -38,7 +39,7 @@ char *session_failure(void) {
     close(control);
     control = -1;
     child = -1;
-    return rc > 0 ? status_text(status) : strdup("Потеряна связь с сервером.\nLost connection to the server.");
+    return rc > 0 ? status_text(status) : strdup(ui_text("Потеряна связь с сервером.", "Lost connection to the server."));
 }
 
 void session_close(void) {
@@ -60,26 +61,28 @@ void session_close(void) {
 char *session_start(char **url) {
     int commands[2], reply[2];
     const char *server = getenv("POCKETFLOW_WORKER");
-    if (!server || !*server) return strdup("Не указан путь файлового сервера.\nServer path missing.");
-    if (pipe(commands) < 0) return strdup("Не удалось открыть канал сервера.\nCannot open the server channel.");
+    if (!server || !*server) return strdup(ui_text("Не указан путь файлового сервера.", "Server path missing."));
+    if (pipe(commands) < 0) return strdup(ui_text("Не удалось открыть канал сервера.", "Cannot open the server channel."));
     if (pipe(reply) < 0) {
         close(commands[0]); close(commands[1]);
-        return strdup("Не удалось открыть канал ответа.\nCannot open the response channel.");
+        return strdup(ui_text("Не удалось открыть канал ответа.", "Cannot open the response channel."));
     }
     long maxfd = sysconf(_SC_OPEN_MAX);
     if(maxfd < 0) maxfd=1024;
+    const char *failure = ui_text("ERR Не удалось запустить сервер\n", "ERR Server start failed.\n");
+    size_t failure_len = strlen(failure);
     pid_t pid = fork();
     if (pid == 0) {
         if (dup2(commands[0],STDIN_FILENO)<0 || dup2(reply[1],STDOUT_FILENO)<0) _exit(126);
         for (long fd=3;fd<maxfd;fd++) close((int)fd);
         execl(server,server,(char *)NULL);
-        (void)write(STDOUT_FILENO,"ERR Не удалось запустить сервер / Server start failed.\n",sizeof("ERR Не удалось запустить сервер / Server start failed.\n")-1);
+        (void)write(STDOUT_FILENO, failure, failure_len);
         _exit(127);
     }
     close(commands[0]); close(reply[1]);
     if (pid < 0) {
         close(commands[1]); close(reply[0]);
-        return strdup("Не удалось создать процесс сервера.\nCannot create a server process.");
+        return strdup(ui_text("Не удалось создать процесс сервера.", "Cannot create a server process."));
     }
     child = pid;
     control = commands[1];
@@ -100,8 +103,8 @@ char *session_start(char **url) {
     }
     char *error = NULL;
     if (!strncmp(line,"ERR ",4)) error=strdup(line+4);
-    else if(rc==0) error=strdup("Сервер не ответил при запуске.\nServer did not respond at startup.");
+    else if(rc==0) error=strdup(ui_text("Сервер не ответил при запуске.", "Server did not respond at startup."));
     else error=session_failure();
     session_close();
-    return error ? error : strdup("Не удалось получить адрес от сервера.\nCould not get the server address.");
+    return error ? error : strdup(ui_text("Не удалось получить адрес от сервера.", "Could not get the server address."));
 }

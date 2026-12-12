@@ -21,6 +21,10 @@ enum {
 };
 
 void InkViewMain(iv_event_handler);
+/* These SDK functions may be missing on older firmware. */
+const char *currentLang(void) __attribute__((weak));
+char *GetDeviceModel(void) __attribute__((weak));
+char *GetSoftwareVersion(void) __attribute__((weak));
 void CloseApp(void);
 void SetPanelType(int);
 void SetOrientation(int);

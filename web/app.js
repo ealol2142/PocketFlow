@@ -8,6 +8,13 @@ const el = (tag, className, text) => {
   return node;
 };
 const shapes = {
+  up: '<path d="M12 20V4m-7 7 7-7 7 7"/>',
+  device: '<rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M8 6h8m-8 4h8m-6 8h4"/>',
+  edit: '<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M19 2l3 3-11 11-4 1 1-4zM16 5l3 3"/>',
+  drive: '<rect x="2" y="13" width="20" height="7" rx="2"/><path d="m2 15 4-11h12l4 11M6 16.5h1m3 0h1"/>',
+  wifi: '<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 15.5a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',
+  stop: '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/>',
+  list: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1" stroke-width="2.6"/>',
   folder: '<path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
   "folder-plus": '<path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 10v6m-3-3h6"/>',
   book: '<path d="M6 4h12a1 1 0 0 1 1 1v15H7a3 3 0 0 1-3-3V7a3 3 0 0 1 2-3Zm-2 13c0-1 1-2 3-2h12M9 7h6"/>',
@@ -36,6 +43,29 @@ function icon(key) {
   return node;
 }
 document.querySelectorAll("[data-icon]").forEach(node => node.append(icon(node.dataset.icon)));
+// The file list reuses the same locally bundled artwork at both icon sizes.
+function artwork(key) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns,"svg"), use = document.createElementNS(ns,"use");
+  svg.setAttribute("class","art");
+  svg.setAttribute("viewBox",key === "library" ? "0 0 96 88" : "0 0 64 64");
+  svg.setAttribute("aria-hidden","true");
+  use.setAttribute("href","/interface.svg#" + key);
+  svg.append(use);
+  return svg;
+}
+function fileArtwork(entry) {
+  if (entry.dir) return "folder";
+  const ext = sourceExtension(entry.name).toLowerCase();
+  switch (ext) {
+    case ".epub": return "epub";
+    case ".fb2": case ".fb2.zip": return "fb2";
+    case ".pdf": return "pdf";
+    case ".doc": case ".docx": return "doc";
+    default: return "file";
+  }
+}
+document.querySelectorAll("[data-art]").forEach(node => node.append(artwork(node.dataset.art)));
 let nextChoiceGroup = 0;
 function addRadioChoices(fieldset, options) {
   const name = "choice-" + ++nextChoiceGroup;
@@ -58,10 +88,17 @@ function addRadioChoices(fieldset, options) {
 }
 const sortOptions = () => [["name",t("Имени")],["modified",t("Дате")],["size",t("Размеру")]];
 const sortBy = addRadioChoices($("sort"),sortOptions());
-const orderLabels = () => ({
-  name:[t("От А до Я"),t("От Я до А")], modified:[t("Сначала старые"),t("Сначала новые")], size:[t("Сначала маленькие"),t("Сначала большие")]
-});
-const sortOrder = addRadioChoices($("sort-order"),[["asc",orderLabels().name[0]],["desc",orderLabels().name[1]]]);
+let ascending = true;
+function showSortOrder() {
+  const labels = {
+    name: [t("А → Я"), t("Я → А")],
+    modified: [t("Сначала старые"), t("Сначала новые")],
+    size: [t("Сначала маленькие"), t("Сначала большие")]
+  };
+  $("sort-order").setAttribute("aria-pressed", String(ascending));
+  $("order-caption").textContent = labels[sortBy.value][ascending ? 0 : 1];
+}
+showSortOrder();
 const state = { connected: false, view: "files", path: "/", entries: [], selected: new Set(), ready: false };
 let cancelSizeChoice;
 let navigationId = 0, modalId = 0, modalBusy = false, transferring = false, zipping = false;
@@ -120,6 +157,46 @@ const post = (url,body) => api(url,{method:"POST",headers:{"Content-Type":"appli
 function files(path) {
   return api("/api/files?" + new URLSearchParams({path,hidden:$("hidden-files").checked ? "1" : "0"}));
 }
+let readerInfo;
+function showStorage() {
+  const storage = readerInfo.storage;
+  const valid = Number.isSafeInteger(storage?.total) && storage.total > 0 &&
+    Number.isSafeInteger(storage.free) && storage.free >= 0 && storage.free <= storage.total;
+  $("storage-stats").hidden = !!readerInfo.preview && !valid;
+  $("storage-example").hidden = !readerInfo.preview;
+  $("storage-text").textContent = valid
+    ? t("Свободно {free} из {total}").replace("{free}",humanSize(storage.free)).replace("{total}",humanSize(storage.total))
+    : t("Объём памяти недоступен");
+  const meter = $("storage-meter");
+  meter.hidden = !valid;
+  if (valid) {
+    meter.max = storage.total;
+    meter.value = storage.free;
+  }
+}
+async function refreshStorage() {
+  if (!state.connected) return;
+  const id = navigationId;
+  try {
+    const data = await api("/api/status");
+    if (id !== navigationId) return;
+    readerInfo.storage = data.storage;
+    showStorage();
+  } catch (_) { /* A background refresh must not interrupt file transfers. */ }
+}
+document.addEventListener("visibilitychange",() => {
+  if (!document.hidden) refreshStorage();
+});
+function showReaderInfo() {
+  if (!readerInfo) return;
+  showStorage();
+  const {model,modelCode,preview} = readerInfo;
+  const heading = preview ? t("Локальное демо") : model || "PocketBook";
+  document.querySelectorAll(".device-name").forEach(n => n.textContent = heading);
+  document.querySelectorAll(".connection .led").forEach(n => n.hidden = !!preview);
+  const detail = model && modelCode && !model.includes(modelCode) ? model + " (" + modelCode + ")" : model;
+  $("device-model").textContent = preview ? t("Читалка не подключена") : detail || t("Не определена");
+}
 async function start() {
   $("retry").hidden = true;
   connectionText = () => t("Подключение к устройству…");
@@ -129,10 +206,11 @@ async function start() {
     state.connected = true;
     $("startup").hidden = true;
     ["tabs","footer"].forEach(id => $(id).hidden = false);
-    document.querySelectorAll(".device-name").forEach(n => n.textContent = data.model || data.name || "PocketBook");
-    $("device-name").textContent = data.name || "PocketBook"; $("device-model").textContent = data.model || "—";
+    readerInfo = data;
+    showReaderInfo();
+    $("device-name").textContent = data.name || "PocketFlow";
     $("version").textContent = ["PocketFlow",data.version].filter(Boolean).join(" ");
-    $("device-url").textContent = location.origin; $("dav-url").textContent = location.origin + "/dav/";
+    $("device-url").textContent = location.origin;
     await navigate();
   } catch (e) {
     showConnection(() => t("Нет связи с читалкой. Проверьте Wi-Fi и откройте PocketFlow на устройстве. ") + localError(e));
@@ -152,14 +230,18 @@ function trail(path, add) {
 }
 function breadcrumbs() {
   const nav = $("crumbs"); nav.replaceChildren();
+  $("up").disabled = state.path === "/";
   trail(state.path,(path,name) => {
-    if (nav.childElementCount) nav.append(el("span","separator","/"));
+    if (nav.childElementCount) nav.append(el("span","separator","›"));
     const node = el(path===state.path ? "span" : "a");
     if (path !== state.path) node.href = routeURL(state.view,path); else node.setAttribute("aria-current","location");
-    if (path === "/" && path !== state.path) node.append(icon("home"));
+    if (path === "/") node.append(artwork("drive"));
     node.append(name); nav.append(node);
   });
 }
+$("up").onclick = () => {
+  if (state.connected && state.path !== "/") location.hash = routeURL(state.view,parent(state.path));
+};
 function selectTab() {
   for (const view of ["files","epub","device"]) {
     const tab = $("tab-" + view);
@@ -200,22 +282,34 @@ async function navigate() {
   state.path = route.path; state.view = route.view;
   state.selected.clear(); $("search").value = "";
   selectTab();
+  $("folder-stats").hidden = state.view === "device";
   $("device").hidden = state.view !== "device"; $("library").hidden = state.view === "device";
   clearTimeout(scanPoll); scanRequest++;
   if (state.view === "device") { navigationId++; await refreshLibrary(); return; }
   viewHeadings(); breadcrumbs(); await reload();
 }
 function viewHeadings() {
-  $("view-title").textContent = state.view === "epub" ? t("Редактор EPUB") : t("Файловый менеджер");
-  $("list-heading").textContent = state.view === "epub" ? t("Выберите EPUB для редактирования") : t("Содержимое папки");
+  const editing = state.view === "epub";
+  $("view-icon").replaceChildren(artwork(editing ? "epub" : "library"));
+  $("list-heading").classList.toggle("sr-only",!editing);
+  $("view-title").textContent = editing ? t("Редактор EPUB") : t("Файловый менеджер");
+  $("list-heading").textContent = editing ? t("Выберите EPUB для редактирования") : t("Содержимое папки");
 }
 window.addEventListener("hashchange",navigate);
+// Reopening the root also clears a search or selection when the hash is unchanged.
+$("home").onclick = event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || location.hash !== $("home").hash) return;
+  event.preventDefault();
+  navigate();
+};
 async function reload() {
   const id = ++navigationId;
   state.ready = false; state.entries = []; state.selected.clear(); render();
   try {
     const data = await files(state.path);
     if (id !== navigationId) return;
+    readerInfo.storage = data.storage;
+    showStorage();
     state.path = data.path || state.path; state.entries = data.entries || []; state.ready = true;
     breadcrumbs(); selectTab(); render();
   } catch (e) {
@@ -229,7 +323,7 @@ function visibleEntries() {
     .sort((a,b) => {
       if (!!a.dir !== !!b.dir) return a.dir ? -1 : 1;
       const delta = key === "name" ? collator.compare(a.name,b.name) : (a[key] || 0)-(b[key] || 0);
-      return (sortOrder.value === "desc" ? -delta : delta) || collator.compare(a.name,b.name);
+      return (ascending ? delta : -delta) || collator.compare(a.name,b.name);
     });
 }
 function button(label, className, handler) {
@@ -265,7 +359,7 @@ function render() {
     };
     cell.append(checkBox); row.append(cell);
     const nameCell = el("td"), glyph = el("span","type-glyph"), details = el("span");
-    glyph.append(icon(entry.dir ? "folder" : epub ? "book" : "file")); details.append(el("span","fname",entry.name));
+    glyph.append(artwork(fileArtwork(entry))); details.append(el("span","fname",entry.name));
     details.append(el("span","file-desc",entry.dir ? type : type + " · " + humanSize(entry.size)));
     let name;
     if (entry.dir) { name = el("a","name-btn"); name.href = routeURL(state.view,entry.path); }
@@ -276,7 +370,7 @@ function render() {
     const actions = el("td","row-actions"), bar = el("div","row-buttons");
     if (!entry.dir) { const down = downloadLink(entry.path,"icon-btn",t("Скачать ") + entry.name); down.append(icon("download")); bar.append(down); }
     bar.append(iconButton(t("Действия с «") + entry.name + t("»"),"more",() => entryMenu(entry))); actions.append(bar);
-    row.append(nameCell,el("td","size-cell",entry.dir ? "—" : humanSize(entry.size)),el("td","date-cell",dt && Number.isFinite(dt.getTime()) ? dateFormat.format(dt) : "—"),actions);
+    row.append(nameCell,el("td","type-cell",type),el("td","size-cell",entry.dir ? "—" : humanSize(entry.size)),el("td","date-cell",dt && Number.isFinite(dt.getTime()) ? dateFormat.format(dt) : "—"),actions);
     frag.append(row);
   }
   $("rows").append(frag); renderSelection(list);
@@ -288,12 +382,15 @@ function render() {
 $("refresh").onclick = reload; $("hidden-files").onchange = reload;
 $("search").oninput = () => { state.selected.clear(); render(); };
 $("sort").onchange = () => {
-  const labels = orderLabels()[sortBy.value];
-  $("sort-order").querySelectorAll(".choice-row span").forEach((span,i) => { span.textContent = labels[i]; });
-  sortOrder.value = sortBy.value === "name" ? "asc" : "desc";
+  ascending = sortBy.value === "name";
+  showSortOrder();
   render();
 };
-$("sort-order").onchange = render;
+$("sort-order").onclick = () => {
+  ascending = !ascending;
+  showSortOrder();
+  render();
+};
 $("select-all").onchange = () => { for (const e of visibleEntries()) { if ($("select-all").checked) state.selected.add(e.path); else state.selected.delete(e.path); } render(); };
 $("unselect").onclick = () => { state.selected.clear(); render(); };
 function openDialog(title) {
@@ -929,7 +1026,8 @@ async function uploadFiles(queue,dest) {
   $("language").querySelectorAll("button").forEach(button => button.disabled = false);
   transferring = false; $("hide-transfers").hidden = false;
   if (!state.connected) return;
-  if (state.view !== "device" && state.path === dest) await reload(); else render();
+  if (state.view !== "device" && state.path === dest) await reload();
+  else { render(); refreshStorage(); }
   setNotice(t("Загружено файлов: ") + successful + t(" из ") + queue.length + ".",successful !== queue.length);
 }
 let pickerDestination = "/";
@@ -994,6 +1092,27 @@ async function editEpub(entry) {
     if (activeModal(id)) { body.replaceChildren(el("p","path-note",entry.path)); setError($("dialog-error"),localError(e)); }
   }
 }
+// This hint is for the computer viewing the page. Users can also choose a
+// different machine, for example when they scan the QR code on a phone.
+function computerPlatform() {
+  const platform = navigator.userAgentData?.platform || navigator.platform || "";
+  const client = platform + " " + navigator.userAgent;
+  if (/Android|iPhone|iPad|iPod|CrOS/i.test(client) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1)) return "other";
+  if (/^Win/i.test(platform) || /Windows NT/i.test(client)) return "windows";
+  if (/^Mac/i.test(platform) || /Macintosh/i.test(client)) return "mac";
+  if (/Linux/i.test(client)) return "linux";
+  return "other";
+}
+function showDavHelp(platform) {
+  for (const button of $("dav-platform").children) {
+    button.setAttribute("aria-pressed",String(button.dataset.dav === platform));
+  }
+  for (const note of $("dav-help").children) note.hidden = note.id !== "dav-" + platform;
+  const url = location.origin + "/dav/";
+  $("dav-url").textContent = platform === "linux" ? url.replace(/^http:/,"dav:").replace(/^https:/,"davs:") : url;
+}
+for (const button of $("dav-platform").children) button.onclick = () => showDavHelp(button.dataset.dav);
+showDavHelp(computerPlatform());
 $("copy-dav").onclick = async () => {
   const url = $("dav-url").textContent;
   try {
@@ -1012,14 +1131,14 @@ $("copy-dav").onclick = async () => {
 };
 i18n.onChange(() => {
   updateFormats();
-  const relabel = (id,labels) => $(id).querySelectorAll(".choice-row span")
-    .forEach((span,index) => { span.textContent = labels[index]; });
-  relabel("sort",sortOptions().map(([,label]) => label));
-  relabel("sort-order",orderLabels()[sortBy.value]);
+  const options = sortOptions();
+  $("sort").querySelectorAll(".choice-row span").forEach((span,index) => { span.textContent = options[index][1]; });
+  showSortOrder();
   if (!state.connected) {
     $("connection-message").textContent = connectionText();
     return;
   }
+  showReaderInfo();
   viewHeadings();
   breadcrumbs();
   render();

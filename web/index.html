@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f4f6f8">
+  <meta name="theme-color" content="#144ac3">
   <title>PocketFlow · Управление библиотекой PocketBook</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="style.css">
@@ -11,18 +11,20 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <header class="masthead"><div class="frame mast-inner">
-    <div class="brand"><img class="brand-mark" src="/logo.svg" alt="" width="38" height="38">PocketFlow</div>
+  <div class="window">
+  <header class="masthead"><div class="mast-inner">
+    <a id="home" class="brand" href="#files?path=%2F" aria-label="PocketFlow — на главную" title="На главную"><img class="brand-mark" src="/logo.svg" alt="" width="44" height="44"><span>Pocket<b>Flow</b></span></a>
     <nav aria-label="Разделы" id="tabs" hidden>
-      <a id="tab-files" href="#files">Файлы</a><a id="tab-epub" href="#epub">Редактор EPUB</a><a id="tab-device" href="#device">Устройство</a>
+      <a id="tab-files" href="#files"><span data-icon="folder"></span>Файлы</a><a id="tab-epub" href="#epub"><span data-icon="edit"></span>Редактор EPUB</a><a id="tab-device" href="#device"><span data-icon="device"></span>Устройство</a>
     </nav>
     <div id="language" role="group" aria-label="Язык интерфейса">
-      <button type="button" lang="ru" data-lang="ru">Русский</button>
-      <button type="button" lang="en" data-lang="en">English</button>
+      <button type="button" lang="ru" data-lang="ru" aria-label="Русский" title="Русский">RU</button>
+      <button type="button" lang="en" data-lang="en" aria-label="English" title="English">EN</button>
     </div>
   </div></header>
   <main class="frame">
     <div class="loading" id="startup">
+      <span class="startup-drive" data-art="drive"></span>
       <p id="connection-message" role="status">Подключение к устройству…</p>
       <button id="retry" class="btn secondary" type="button" hidden>Повторить подключение</button>
     </div>
@@ -31,31 +33,36 @@
 
     <section id="library" hidden>
       <div class="section-head">
-        <div><div class="eyebrow device-name">PocketBook</div><h1 id="view-title">Файловый менеджер</h1></div>
+        <div class="heading">
+          <span class="feature-icon" id="view-icon" data-art="library"></span>
+          <div><h1 id="view-title">Файловый менеджер</h1>
+            <div class="connection"><span class="led" aria-hidden="true"></span><span class="device-name">PocketBook</span></div>
+          </div>
+        </div>
         <div class="actions">
-          <button id="upload" class="btn green" type="button"><span data-icon="upload"></span>Загрузить</button>
-          <button id="mkdir" class="btn amber" type="button"><span data-icon="folder-plus"></span>Новая папка</button>
+          <button id="upload" class="btn primary" type="button"><span data-icon="upload"></span>Загрузить</button>
+          <button id="mkdir" class="btn secondary" type="button"><span data-art="new-folder"></span>Новая папка</button>
           <input id="uploads" type="file" multiple hidden>
         </div>
       </div>
-      <nav class="crumbs" id="crumbs" aria-label="Путь к папке"></nav>
       <section id="transfers" class="card transfers" tabindex="-1" aria-labelledby="transfer-heading" hidden>
         <div class="list-head"><h2 id="transfer-heading">Передача файлов</h2><button id="hide-transfers" class="quiet">Скрыть</button></div>
         <p class="caption" id="transfer-dest"></p><ol id="transfer-list"></ol>
       </section>
       <section class="card listing" aria-labelledby="list-heading">
-        <div class="list-head">
-          <div><h2 id="list-heading">Содержимое папки</h2><p class="caption" id="counts"></p></div>
-          <button id="refresh" class="icon-btn" title="Обновить список" aria-label="Обновить список"><span data-icon="refresh"></span></button>
-        </div>
-        <div class="filters">
+        <h2 id="list-heading" class="sr-only">Содержимое папки</h2>
+        <div class="toolbars">
+          <div class="location">
+            <button id="up" class="icon-btn" type="button" aria-label="На уровень выше" title="На уровень выше" disabled><span data-icon="up"></span></button>
+            <nav class="crumbs" id="crumbs" aria-label="Путь к папке"></nav>
+            <button id="refresh" class="icon-btn" title="Обновить список" aria-label="Обновить список"><span data-icon="refresh"></span></button>
+          </div>
           <div class="search-field"><span data-icon="search"></span><input id="search" type="search" placeholder="Поиск в папке" aria-label="Поиск в папке"></div>
-
-          <label class="check"><input id="hidden-files" type="checkbox">Скрытые файлы</label>
-        </div>
-        <div class="file-sorting">
-          <fieldset class="choice-group" id="sort"><legend>Сортировать по</legend></fieldset>
-          <fieldset class="choice-group" id="sort-order"><legend>Порядок</legend></fieldset>
+          <div class="file-sorting">
+            <fieldset class="choice-group" id="sort"><legend>Сортировать по</legend></fieldset>
+            <button type="button" id="sort-order" aria-pressed="true" aria-label="По возрастанию" aria-describedby="order-caption" title="Изменить порядок сортировки"><span id="order-caption"></span></button>
+            <label class="check"><input id="hidden-files" type="checkbox">Скрытые файлы</label>
+          </div>
         </div>
         <div id="selection" class="selection" hidden>
           <strong id="n-selected"></strong>
@@ -66,32 +73,73 @@
         <table aria-labelledby="list-heading">
           <thead><tr>
             <th class="select-cell"><input type="checkbox" id="select-all" aria-label="Выбрать все видимые элементы"></th>
-            <th scope="col">Имя</th><th scope="col" class="size-cell">Размер</th><th scope="col" class="date-cell">Изменён</th><th scope="col" class="row-actions"><span class="sr-only">Действия</span></th>
+            <th scope="col">Имя</th><th scope="col" class="type-cell">Тип</th><th scope="col" class="size-cell">Размер</th><th scope="col" class="date-cell">Изменён</th><th scope="col" class="row-actions"><span class="sr-only">Действия</span></th>
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
         <div id="empty" class="empty" hidden></div>
-        <button id="drop" class="drop" type="button"><span data-icon="upload"></span><span>Перетащите файлы сюда или выберите на устройстве</span></button>
+        <div class="drop-area">
+          <button id="drop" class="drop" type="button"><span data-art="send"></span><span>Перетащите файлы сюда или <strong>выберите на устройстве</strong></span></button>
+        </div>
       </section>
     </section>
 
     <section id="device" hidden>
-      <div class="section-head"><div><div class="eyebrow">PocketFlow</div><h1>Устройство</h1></div></div>
-      <div class="card device-card"><h2>Подключение</h2>
-        <dl><dt>Приложение</dt><dd id="device-name"></dd><dt>Модель</dt><dd id="device-model"></dd><dt>Веб-интерфейс</dt><dd id="device-url"></dd></dl>
-        <button id="stop-server" class="btn secondary">Остановить сервер</button>
+      <div class="section-head">
+        <div class="heading">
+          <span class="feature-icon" data-art="reader"></span>
+          <div><h1>Устройство</h1><div class="connection"><span class="led" aria-hidden="true"></span><span class="device-name">PocketBook</span></div></div>
+        </div>
       </div>
-      <div class="card device-card"><h2>Библиотека PocketBook</h2>
+      <div class="device-grid">
+      <div class="card device-card"><h2><span data-icon="wifi"></span>Подключение</h2>
+        <dl><dt>Приложение</dt><dd id="device-name"></dd><dt>Модель</dt><dd id="device-model"></dd><dt>Веб-интерфейс</dt><dd id="device-url"></dd></dl>
+        <button id="stop-server" class="btn secondary danger-text"><span data-icon="stop"></span>Остановить сервер</button>
+      </div>
+      <div class="card device-card"><h2><span data-icon="book"></span>Библиотека PocketBook</h2>
         <p>Если вместо названия и автора видно имя файла, обновите сведения о книгах на читалке.</p>
-        <button id="library-scan" class="btn secondary" disabled>Обновить библиотеку</button>
+        <button id="library-scan" class="btn secondary" disabled><span data-icon="refresh"></span>Обновить библиотеку</button>
         <p id="library-scan-status" role="status" hidden></p>
       </div>
-      <div class="card device-card"><h2>WebDAV</h2><p>В Finder нажмите ⌘K и введите этот адрес. Если Finder предложит способ подключения, выберите «Гость».</p>
-        <dl><dt>Адрес</dt><dd><code id="dav-url"></code> <button id="copy-dav" class="mini">Скопировать</button></dd></dl>
+      <div class="card device-card dav-card">
+        <div class="dav-heading">
+          <h2><span data-icon="drive"></span>WebDAV</h2>
+          <div id="dav-platform" role="group" aria-label="Система компьютера">
+            <button type="button" data-dav="mac" aria-pressed="false">macOS</button>
+            <button type="button" data-dav="windows" aria-pressed="false">Windows</button>
+            <button type="button" data-dav="linux" aria-pressed="false">Linux</button>
+          </div>
+        </div>
+        <div class="dav-body">
+          <div>
+            <p>Откройте папки читалки на компьютере по Wi-Fi.</p>
+            <div class="dav-address">
+              <code id="dav-url" aria-label="Адрес WebDAV"></code>
+              <button type="button" id="copy-dav" class="mini">Скопировать</button>
+            </div>
+          </div>
+          <div id="dav-help" aria-live="polite">
+            <p id="dav-mac" hidden>В Finder нажмите ⌘K, вставьте адрес и нажмите «Подключиться». Если появится запрос, выберите «Гость».</p>
+            <p id="dav-windows" hidden>В Проводнике щёлкните правой кнопкой мыши по пункту «Этот компьютер» и выберите «Подключить сетевой диск». Вставьте адрес в поле «Папка» и нажмите «Готово».</p>
+            <p id="dav-linux" hidden>В приложении «Файлы» GNOME откройте «Другие места». Вставьте адрес в поле «Подключиться к серверу» и нажмите «Подключиться».</p>
+            <p id="dav-other">Выберите систему компьютера, чтобы увидеть инструкцию.</p>
+          </div>
+        </div>
+      </div>
       </div>
     </section>
-    <footer id="footer" hidden><span id="version">PocketFlow</span><span class="device-name">PocketBook</span></footer>
   </main>
+  <footer id="footer" hidden>
+    <span id="folder-stats"><span data-icon="list"></span><span id="counts" role="status"></span></span>
+    <span id="storage-stats" hidden>
+      <span data-icon="drive"></span>
+      <span id="storage-text" role="status"></span>
+      <meter id="storage-meter" min="0" aria-hidden="true" hidden></meter>
+      <span id="storage-example" hidden>Демо</span>
+    </span>
+    <span id="version">PocketFlow</span>
+  </footer>
+  </div>
 
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="modal-head"><h2 id="dialog-title"></h2><button id="close-dialog" class="icon-btn" aria-label="Закрыть"><span data-icon="close"></span></button></div>
@@ -104,7 +152,7 @@
       <div id="upload-sources"></div>
       <div class="modal-actions">
         <button type="button" class="btn secondary" id="cancel-upload">Отмена</button>
-        <button type="submit" class="btn green" id="start-upload">Загрузить на читалку</button>
+        <button type="submit" class="btn primary" id="start-upload">Загрузить на читалку</button>
       </div>
     </form>
   </template>

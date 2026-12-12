@@ -4,7 +4,8 @@ umask 077
 run=$(mktemp -d /tmp/pocketflow.XXXXXX) || exit 1
 POCKETFLOW_WORKER="$run/server"
 POCKETFLOW_QR="$run/qr.txt"
-export POCKETFLOW_WORKER POCKETFLOW_QR
+POCKETFLOW_DEVICE_FILE="$run/reader-info"
+export POCKETFLOW_WORKER POCKETFLOW_QR POCKETFLOW_DEVICE_FILE
 owned_pid=
 report=
 card_report=
@@ -13,7 +14,7 @@ cleanup() {
     if [ -n "$owned_pid" ]; then kill "$owned_pid" 2>/dev/null; wait "$owned_pid" 2>/dev/null; fi
     if [ -n "$card_report" ]; then rm -f "$card_report"; fi
     if [ -n "$session_report" ]; then rm -f "$session_report"; fi
-    rm -f "$run/connection.epub" "$POCKETFLOW_QR"
+    rm -f "$POCKETFLOW_DEVICE_FILE" "$run/connection.epub" "$POCKETFLOW_QR"
     rm -f "$run/PocketFlowUI.app" "$run/server" "$run/native.log" "$run/handshake" "$run/server.log"
     rmdir "$run" 2>/dev/null
 }
@@ -49,6 +50,12 @@ if [ "$result" -eq 0 ]; then exit 0; fi
 
 # A one-page EPUB opens in the built-in reader if the InkView process aborts.
 new_report || exit 1
+POCKETFLOW_LANG=en
+if [ -s "$POCKETFLOW_DEVICE_FILE" ]; then
+    read -r language < "$POCKETFLOW_DEVICE_FILE"
+    if [ "$language" = ru ]; then POCKETFLOW_LANG=ru; fi
+fi
+export POCKETFLOW_LANG
 "$run/server" -recovery -card "$run/connection.epub" </dev/null >"$run/handshake" 2>"$run/server.log" &
 owned_pid=$!
 i=0
@@ -60,10 +67,12 @@ read -r tag detail < "$run/handshake"
 if [ "$tag" = READY ]; then
     session_report=$report
     {
-        printf '%s\n' 'PocketFlow — доступ к файлам по Wi-Fi' ''
-        printf 'Откройте адрес в браузере в той же сети Wi-Fi: %s\n\n' "$detail"
-        printf '%s\n' 'Резервный режим работает 15 минут, пока читалка включена и подключена к Wi-Fi.' 'Остановить раньше можно в браузере: Устройство → Остановить сервер.'
-        printf '%s\n' '' 'Use a browser on the same Wi-Fi network. Sharing lasts 15 minutes.' 'To stop early, choose Device → Stop server.'
+        printf 'PocketFlow\n\n%s\n\n' "$detail"
+        if [ "$POCKETFLOW_LANG" = ru ]; then
+            printf '%s\n' 'Откройте адрес в браузере в той же сети Wi-Fi.' 'Доступ без пароля на 15 минут. Для отключения выберите «Устройство» → «Остановить сервер».'
+        else
+            printf '%s\n' 'Open this address on the same Wi-Fi network.' 'No password required. Sharing stops in 15 minutes. To stop sooner, choose Device → Stop server.'
+        fi
     } > "$report"
     candidate=${report%.txt}.epub
     if [ -s "$run/connection.epub" ] && (set -C; : > "$candidate") 2>/dev/null; then

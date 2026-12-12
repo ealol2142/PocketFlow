@@ -12,6 +12,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"syscall"
 	"unicode"
 	"unicode/utf8"
 )
@@ -150,6 +151,33 @@ func (s *shelf) entries(dir string, hidden bool) ([]entry, error) {
 	})
 	return out, nil
 }
+
+type storageInfo struct {
+	Total uint64 `json:"total"`
+	Free  uint64 `json:"free"`
+}
+
+// Measure the user volume, independent of the folder or search results. Never
+// report the host machine's disk capacity as a reader's in local preview mode.
+func (s *shelf) storage() *storageInfo {
+	if s.reader.preview || s.root == nil {
+		return nil
+	}
+	dir, err := s.root.Open(".")
+	if err != nil {
+		return nil
+	}
+	defer dir.Close()
+	var stat syscall.Statfs_t
+	if syscall.Fstatfs(int(dir.Fd()), &stat) != nil || stat.Bsize <= 0 ||
+		stat.Blocks == 0 || stat.Bavail > stat.Blocks {
+		return nil
+	}
+	// Bavail excludes reserved blocks that PocketFlow cannot write.
+	blockSize := uint64(stat.Bsize)
+	return &storageInfo{Total: stat.Blocks * blockSize, Free: stat.Bavail * blockSize}
+}
+
 func (s *shelf) list(w http.ResponseWriter, r *http.Request) error {
 	p, e := s.resolve(r.URL.Query().Get("path"))
 	if e != nil {
@@ -159,7 +187,7 @@ func (s *shelf) list(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	sendJSON(w, 200, map[string]any{"path": absolute(p), "entries": items})
+	sendJSON(w, 200, map[string]any{"path": absolute(p), "entries": items, "storage": s.storage()})
 	return nil
 }
 func (s *shelf) download(w http.ResponseWriter, r *http.Request) error {

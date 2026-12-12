@@ -12,7 +12,7 @@ Browse folders, transfer books in both directions and prepare EPUBs in your brow
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-PocketFlow runs on the reader. Open the address shown on its screen or scan the QR code from a phone on the same Wi-Fi network. The web interface supports English and Russian and remembers the language you choose in that browser.
+PocketFlow runs on the reader. Open the address shown on its screen or scan the QR code from a phone on the same Wi-Fi network. The QR screen follows the PocketBook system language. It displays Russian for a Russian locale and English otherwise. The web interface follows the browser language and remembers a manual choice separately.
 
 **Target device** · PocketBook InkPad 3 Pro (PB740-2), firmware 6.8.4521, B288. Other devices and firmware versions are unverified. PocketFlow is an independent project.
 
@@ -32,13 +32,16 @@ You can also copy the app directly into the reader’s `applications/` folder ov
 
 ## Connect
 
-- Open the URL on the reader in a browser or scan its QR code. Use **English** or **Русский** in the header.
+- Open the URL on the reader in a browser or scan its QR code. Select **EN** or **RU** in the header.
+- **Device** shows the model reported by InkView. When the model code is missing, PocketFlow checks the firmware version for a recognizable model prefix. Local previews show that no reader is connected. Model detection does not use the serial number.
+- Select the PocketFlow logo to open the root of **Files** and clear the current search. The footer shows free and total space on the reader’s internal storage, even when the file list is filtered.
+- The path shows the current folder in plain text. Click an underlined folder name to return to it, or use the up arrow to go up one level.
 - In **Files**, open a folder and use **Upload** or drop books onto the page. Use the download arrow to copy a book back. Select multiple items to download a ZIP, move or delete them. Only empty folders can be deleted.
-- For WebDAV, open **Device** and copy the address. In Finder press **⌘K**, enter the address and choose **Guest**.
+- To use WebDAV, open **Device**. Check the selected operating system, then copy the address and follow the steps for Finder, File Explorer or GNOME Files. Switching to Linux changes the address to the format used by GNOME Files. If Windows WebClient is unavailable, use the **Files** tab in PocketFlow.
 - If the library lists a filename instead of the title and author, choose **Device → Refresh library** and reopen the library on the reader.
 - Tap **Stop** on the reader or **Device → Stop server** in the browser. The reader’s Next key toggles sharing and Back exits the app.
 
-If the native screen fails, PocketFlow tries to open a temporary EPUB with a QR code and instructions in both languages. A text file provides the address if the card cannot open. Recovery sharing ends after 15 minutes or when stopped in the browser.
+If the native screen fails, PocketFlow tries to open a temporary EPUB with a QR code and instructions in the last detected language (English if the screen failed before identifying the language). A text file provides the address if the card cannot open. Recovery sharing ends after 15 minutes or when stopped in the browser.
 
 ## Prepare a book
 

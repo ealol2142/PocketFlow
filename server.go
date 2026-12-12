@@ -21,17 +21,19 @@ import (
 	"golang.org/x/net/webdav"
 )
 
-//go:embed web/index.html web/app.js web/i18n.js web/logo.svg web/style.css web/pdf
+//go:embed web/index.html web/app.js web/i18n.js web/logo.svg web/desktop.svg web/interface.svg web/style.css web/pdf
 var website embed.FS
 
 const version = "1.0.0"
 
 var assetTypes = map[string]string{
-	"/index.html": "text/html; charset=utf-8",
-	"/app.js":     "text/javascript; charset=utf-8",
-	"/i18n.js":    "text/javascript; charset=utf-8",
-	"/style.css":  "text/css; charset=utf-8",
-	"/logo.svg":   "image/svg+xml",
+	"/desktop.svg":   "image/svg+xml",
+	"/interface.svg": "image/svg+xml",
+	"/index.html":    "text/html; charset=utf-8",
+	"/app.js":        "text/javascript; charset=utf-8",
+	"/i18n.js":       "text/javascript; charset=utf-8",
+	"/style.css":     "text/css; charset=utf-8",
+	"/logo.svg":      "image/svg+xml",
 }
 
 type Session struct {
@@ -78,7 +80,10 @@ func localIP() (string, error) {
 		}
 	}
 	if fallback == "" {
-		return "", errors.New("Подключите PocketBook к Wi-Fi / Connect to Wi-Fi")
+		if os.Getenv("POCKETFLOW_LANG") == "ru" {
+			return "", errors.New("Подключите PocketBook к Wi-Fi")
+		}
+		return "", errors.New("Connect your PocketBook to Wi-Fi")
 	}
 	return fallback, nil
 }
@@ -88,14 +93,15 @@ func StartDevice() (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	return start("/mnt/ext1", net.JoinHostPort(ip, "8787"), newLibraryScanner())
+	reader := readReaderModel(os.Getenv("POCKETFLOW_DEVICE_FILE"))
+	return start("/mnt/ext1", net.JoinHostPort(ip, "8787"), newLibraryScanner(), reader)
 }
 
 func Start(dir, addr string) (*Session, error) {
-	return start(dir, addr, nil)
+	return start(dir, addr, nil, readerModel{preview: true})
 }
 
-func start(dir, addr string, scanner *libraryScanner) (*Session, error) {
+func start(dir, addr string, scanner *libraryScanner, reader readerModel) (*Session, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
@@ -107,7 +113,7 @@ func start(dir, addr string, scanner *libraryScanner) (*Session, error) {
 	}
 	host := ln.Addr().String()
 	stop := make(chan struct{})
-	s := &shelf{stop: stop, root: root, host: host, started: time.Now(), catalog: &coverCatalog{}}
+	s := &shelf{reader: reader, stop: stop, root: root, host: host, started: time.Now(), catalog: &coverCatalog{}}
 	if scanner != nil {
 		s.scanner = scanner
 	}
@@ -124,6 +130,7 @@ type libraryIndex interface {
 }
 
 type shelf struct {
+	reader   readerModel
 	stop     chan struct{}
 	stopOnce sync.Once
 	requests sync.RWMutex
@@ -272,7 +279,11 @@ func (s *shelf) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.stopOnce.Do(func() { close(s.stop) })
 		}
 	case "GET /api/status":
-		sendJSON(w, 200, map[string]any{"name": "PocketFlow", "version": version, "model": "PocketBook InkPad 3 Pro", "address": "http://" + s.host, "uptime": int(time.Since(s.started).Seconds())})
+		sendJSON(w, 200, map[string]any{
+			"name": "PocketFlow", "version": version, "address": "http://" + s.host,
+			"model": s.reader.name, "modelCode": s.reader.code, "preview": s.reader.preview,
+			"storage": s.storage(), "uptime": int(time.Since(s.started).Seconds()),
+		})
 	case "GET /api/library", "POST /api/library":
 		if r.Method == http.MethodPost {
 			var input struct{}

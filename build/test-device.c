@@ -13,6 +13,23 @@
 #include <string.h>
 
 static const char *scenario;
+static int expect_ru = 1;
+#ifndef WITHOUT_MODEL_API
+char *GetDeviceModel(void) {
+    if (!strcmp(scenario,"nomodel")) return NULL;
+    if (!strcmp(scenario,"invalidmodel")) return "PB740-2\nPB700";
+    return "PB740-2";
+}
+char *GetSoftwareVersion(void) { return "U740-2.6.8.4521"; }
+#endif
+const char *currentLang(void) {
+    if (!strcmp(scenario, "missing")) return NULL;
+    if (!strcmp(scenario, "english")) return "en";
+    if (!strcmp(scenario, "other")) return "fr_FR";
+    if (!strcmp(scenario, "russian")) return "RU-ru";
+    if (!strcmp(scenario, "langchange") && !expect_ru) return "en_GB";
+    return "ru";
+}
 static int w = 1404, h = 1872, connected, open, started, stopped, closed;
 static int brand, ru_wifi, en_wifi, show_url, show_qr, show_error, exit_x, exit_y, action_x, action_y;
 static int network_result, network_calls;
@@ -36,6 +53,25 @@ static char *copy(const char *s) {
 }
 char *session_start(char **url) {
     assert(!open);
+    const char *file = getenv("POCKETFLOW_DEVICE_FILE");
+    if (file) {
+        FILE *f = fopen(file, "r");
+        assert(f);
+        char language[16], model[100], firmware[100];
+        assert(fgets(language,sizeof(language),f));
+        assert(fgets(model,sizeof(model),f));
+        assert(fgets(firmware,sizeof(firmware),f));
+        assert(fgetc(f) == EOF);
+        fclose(f);
+        assert(!strcmp(language, expect_ru ? "ru\n" : "en\n"));
+#ifdef WITHOUT_MODEL_API
+        assert(!strcmp(model,"\n") && !strcmp(firmware,"\n"));
+#else
+        int absent = !strcmp(scenario,"nomodel") || !strcmp(scenario,"invalidmodel");
+        assert(!strcmp(model,absent ? "\n" : "PB740-2\n"));
+        assert(!strcmp(firmware,"U740-2.6.8.4521\n"));
+#endif
+    }
     if (!strcmp(scenario, "retry") && started++ == 0) return copy("Ожидание IP-адреса");
     open = 1;
     *url = copy(address);
@@ -64,7 +100,7 @@ void ClearScreen(void) {
 void FillArea(int x, int y, int width, int height, int color) {
     assert(x >= 0 && y >= 0 && x + width <= w && y + height <= h);
     assert(color == BLACK || color == WHITE);
-    if (y >= h * 14 / 100 && y + height <= h * 36 / 100 && color == BLACK)
+    if (y >= h * 52 / 100 && y + height <= h * 90 / 100 && color == BLACK)
         ++show_qr;
     if (capture_path)
         for (int row = y; row < y + height; row++)
@@ -83,12 +119,16 @@ void SetFont(iv_font *font, int color) { assert(font && (color == BLACK || color
 char *DrawTextRect(int x, int y, int width, int height, const char *s, int flags) {
     assert(x >= 0 && y >= 0 && x + width <= w && y + height <= h && flags);
     if (!strcmp(s, "PocketFlow")) brand = 1;
-    if (!strcmp(s, "В той же сети Wi-Fi")) ru_wifi = 1;
-    if (!strcmp(s, "On the same Wi-Fi")) en_wifi = 1;
+    if (!strcmp(s, "Доступ открыт")) ru_wifi = 1;
+    if (!strcmp(s, "Sharing on")) en_wifi = 1;
+    assert(!strstr(s, " / ") && !strstr(s, "\n"));
+    if (!expect_ru) assert(!strstr(s, "\320") && !strstr(s, "\321"));
     if (!strcmp(s, address)) show_url = 1;
     if (strstr(s, "пароль сети")) show_error = 1;
-    int is_exit = !strcmp(s, "Выход / Exit");
-    int is_action = !strcmp(s, "Остановить / Stop") || !strcmp(s, "Запустить / Start") || !strcmp(s, "Отменить / Cancel");
+    int is_exit = !strcmp(s, expect_ru ? "Выход" : "Exit");
+    int is_action = !strcmp(s, expect_ru ? "Остановить" : "Stop") ||
+                    !strcmp(s, expect_ru ? "Запустить" : "Start") ||
+                    !strcmp(s, expect_ru ? "Отменить" : "Cancel");
     if (is_action || is_exit) {
         assert(y + height <= h / 2 && height >= h / 10 && width >= w / 3);
         if (is_exit) { exit_x = x + width / 2; exit_y = y + height / 2; }
@@ -107,6 +147,7 @@ int NetConnect(const char *name) {
 }
 void CloseApp(void) { assert(!open); closed = 1; }
 void InkViewMain(iv_event_handler handler) {
+    expect_ru = strcmp(scenario,"english") && strcmp(scenario,"other") && strcmp(scenario,"missing");
     dispatch = handler;
     connected = strcmp(scenario, "offline") && strcmp(scenario, "modal") && strcmp(scenario, "cancel");
     network_result = !strcmp(scenario, "offline") ? -37 : 0;
@@ -129,7 +170,16 @@ void InkViewMain(iv_event_handler handler) {
             assert(!open && timer);
             tick();
         }
-        assert(open && show_url && brand && ru_wifi && en_wifi);
+        assert(open && show_url && brand && ru_wifi == expect_ru && en_wifi == !expect_ru);
+        assert(!strcmp(getenv("POCKETFLOW_LANG"), expect_ru ? "ru" : "en"));
+        if (!strcmp(scenario, "langchange")) {
+            handler(EVT_BACKGROUND, 0, 0);
+            expect_ru = 0;
+            handler(EVT_FOREGROUND, 0, 0);
+            handler(EVT_POINTERUP, action_x, action_y);
+            tick();
+            assert(open && show_url && !ru_wifi && en_wifi);
+        }
         assert((!strcmp(scenario, "noqr") || !strcmp(scenario, "staleqr")) ? show_qr == 0 : show_qr > 30);
         if (!strcmp(scenario, "touch")) {
             handler(EVT_POINTERUP, action_x, action_y);

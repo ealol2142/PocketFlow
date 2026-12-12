@@ -1,4 +1,7 @@
+#define _POSIX_C_SOURCE 200809L
 #include "device.h"
+#include "language.h"
+#include <strings.h>
 #include "logo.h"
 #include "inkview_abi.h"
 
@@ -60,11 +63,30 @@ static void draw_mark(int left, int top, int size) {
     }
 }
 
-static void pair(struct rect box, const char *ru, const char *en) {
-    struct rect line = {box.x, box.y, box.w, box.h / 2};
-    label(body, BLACK, line, ru, ALIGN_CENTER);
-    line.y += line.h;
-    label(body, BLACK, line, en, ALIGN_CENTER);
+static void write_device_field(FILE *file, const char *value) {
+    if (!value || strnlen(value, 97) > 96 || strpbrk(value, "\r\n")) value = "";
+    fprintf(file, "%s\n", value);
+}
+
+static void sync_device_info(void) {
+    const char *system = currentLang ? currentLang() : NULL;
+    int ru = system && ((!strncasecmp(system, "ru", 2) &&
+                         (!system[2] || strchr("-_.@", system[2]))) ||
+                         !strcasecmp(system, "rus") || !strcasecmp(system, "Russian"));
+    const char *lang = ru ? "ru" : "en";
+    setenv("POCKETFLOW_LANG", lang, 1);
+
+    /* The launcher reads the first line for recovery. The worker reads the
+     * next two for model detection, including when launched in recovery mode. */
+    const char *path = getenv("POCKETFLOW_DEVICE_FILE");
+    FILE *file = path ? fopen(path, "w") : NULL;
+    if (file) {
+        write_device_field(file, lang);
+        fflush(file); /* Keep recovery text localized even if a model query fails. */
+        write_device_field(file, GetDeviceModel ? GetDeviceModel() : NULL);
+        write_device_field(file, GetSoftwareVersion ? GetSoftwareVersion() : NULL);
+        fclose(file);
+    }
 }
 
 static void draw_button(struct rect r, int solid, const char *text) {
@@ -128,51 +150,59 @@ static void paint(void) {
         close_fonts();
         headline = open_font(1, unit / 18);
         value = open_font(1, unit / 25);
-        body = open_font(0, unit / 34);
+        body = open_font(0, unit / 32);
         font_unit = unit;
     }
     int margin = w / 21, gap = w / 55, width = w - 2 * margin;
-    action = (struct rect){margin, h * 37 / 100, (width - gap) * 3 / 5, h * 11 / 100};
+    action = (struct rect){margin, h * 35 / 100, (width - gap) * 3 / 5, h * 10 / 100};
     exit_button = (struct rect){action.x + action.w + gap, action.y,
                                 width - action.w - gap, action.h};
     ClearScreen();
-    int height = h * 7 / 100, logo = min(unit / 13, height - 6);
+    int height = h * 10 / 100, logo = min(unit / 13, height - 6);
     draw_mark(margin, (height - logo) / 2, logo);
     int title_x = margin + logo + unit / 120;
     label(headline, BLACK, (struct rect){title_x, 0, w/2-title_x, height}, "PocketFlow", ALIGN_LEFT);
-    if (mode == SHARING)
-        pair((struct rect){w / 2, 0, w / 2 - margin, height},
-             "В той же сети Wi-Fi", "On the same Wi-Fi");
+    const char *status = mode == SHARING ? ui_text("Доступ открыт", "Sharing on") :
+                         mode == CONNECTING ? ui_text("Подключение…", "Connecting…") :
+                                              ui_text("Доступ закрыт", "Sharing off");
+    label(body, BLACK, (struct rect){w - margin - width / 3, 0, width / 3, height},
+          status, ALIGN_CENTER);
     FillArea(margin, height, width, 3, BLACK);
     if (mode == SHARING) {
-        label(value, BLACK, (struct rect){margin, h * 8 / 100, width, h * 6 / 100}, url, ALIGN_CENTER);
-        if (qr_side)
-            draw_qr((struct rect){margin, h * 14 / 100, width, h * 22 / 100});
-        else
-            pair((struct rect){margin, h * 19 / 100, width, h * 10 / 100},
-                 "Откройте адрес в браузере.", "Open the address in your browser.");
+        label(body, BLACK, (struct rect){margin, h * 13 / 100, width, h * 5 / 100},
+              ui_text("Откройте в браузере", "Open in your browser"), ALIGN_CENTER);
+        label(headline, BLACK, (struct rect){margin, h * 18 / 100, width, h * 8 / 100},
+              url, ALIGN_CENTER);
+        label(body, BLACK, (struct rect){margin, h * 26 / 100, width, h * 6 / 100},
+              ui_text("Оба устройства должны быть в одной сети Wi-Fi.",
+                      "Connect both devices to the same Wi-Fi network."), ALIGN_CENTER);
     } else {
-        int waiting = mode == CONNECTING;
-        pair((struct rect){margin, h / 10, width, h * 9 / 100},
-             waiting ? "Подключение к Wi-Fi…" : "Доступ по Wi-Fi остановлен",
-             waiting ? "Connecting to Wi-Fi…" : "Wi-Fi sharing stopped");
+        label(value, BLACK, (struct rect){margin, h * 13 / 100, width, h * 8 / 100},
+              mode == CONNECTING ? ui_text("Подключение к Wi-Fi…", "Connecting to Wi-Fi…") :
+                                   ui_text("Передача остановлена", "Sharing stopped"), ALIGN_CENTER);
         const char *detail = start_error ? start_error : notice;
-        if (detail)
-            label(body, BLACK, (struct rect){margin, h / 5, width, h * 16 / 100}, detail, ALIGN_CENTER);
+        if (!detail && mode == STOPPED)
+            detail = ui_text("Нажмите «Запустить», чтобы возобновить доступ.",
+                             "Tap Start to share files again.");
+        label(body, BLACK, (struct rect){margin, h * 21 / 100, width, h * 12 / 100},
+              detail, ALIGN_CENTER);
     }
-    draw_button(action, 1, mode == SHARING ? "Остановить / Stop" :
-                          mode == CONNECTING ? "Отменить / Cancel" : "Запустить / Start");
-    draw_button(exit_button, 0, "Выход / Exit");
-    if (mode == SHARING && qr_side)
-        pair((struct rect){margin, h * 50 / 100, width, h * 10 / 100},
-             "Сканируйте QR-код или введите адрес в браузере.",
-             "Scan the QR code or open the address in your browser.");
-    pair((struct rect){margin, h * 62 / 100, width, h * 9 / 100},
-         "Назад — выход. Вперёд — запуск или остановка.",
-         "Back to exit. Next to start or stop sharing.");
-    pair((struct rect){margin, h * 75 / 100, width, h * 9 / 100},
-         "Доступ без пароля. Используйте доверенную сеть.",
-         "No password required. Use a trusted network.");
+    draw_button(action, 1, mode == SHARING ? ui_text("Остановить", "Stop") :
+                          mode == CONNECTING ? ui_text("Отменить", "Cancel") : ui_text("Запустить", "Start"));
+    draw_button(exit_button, 0, ui_text("Выход", "Exit"));
+    if (mode == SHARING && qr_side) {
+        label(body, BLACK, (struct rect){margin, h * 49 / 100, width, h * 5 / 100},
+              ui_text("Или отсканируйте QR-код", "Or scan the QR code"), ALIGN_CENTER);
+        draw_qr((struct rect){margin, h * 54 / 100, width, h * 36 / 100});
+    } else {
+        label(body, BLACK, (struct rect){margin, h * 55 / 100, width, h * 12 / 100},
+              ui_text("Назад — выход. Вперёд — запуск или остановка.",
+                      "Press Back to exit or Next to toggle sharing."), ALIGN_CENTER);
+    }
+    FillArea(margin, h * 90 / 100, width, 2, BLACK);
+    label(body, BLACK, (struct rect){margin, h * 90 / 100, width, h * 9 / 100},
+          ui_text("Доступ без пароля. Используйте доверенную сеть.",
+                  "No password required. Use a trusted network."), ALIGN_CENTER);
     FullUpdate();
 }
 
@@ -189,10 +219,10 @@ static void stop_sharing(void) {
 
 static const char *network_error(int code) {
     switch (code) {
-    case -12: return "Подключение отменено. Нажмите «Запустить».\nConnection cancelled. Tap Start to try again.";
-    case -37: return "Проверьте пароль сети Wi-Fi.\nCheck your Wi-Fi password.";
-    case -36: return "Нет IP-адреса. Переподключитесь к Wi-Fi.\nNo IP address. Reconnect to Wi-Fi.";
-    default:  return "Подключитесь к Wi-Fi и нажмите «Запустить».\nConnect to Wi-Fi and tap Start.";
+    case -12: return ui_text("Подключение отменено. Нажмите «Запустить».", "Connection cancelled. Tap Start to try again.");
+    case -37: return ui_text("Проверьте пароль сети Wi-Fi.", "Check your Wi-Fi password.");
+    case -36: return ui_text("Нет IP-адреса. Переподключитесь к Wi-Fi.", "No IP address. Reconnect to Wi-Fi.");
+    default:  return ui_text("Подключитесь к Wi-Fi и нажмите «Запустить».", "Connect to Wi-Fi and tap Start.");
     }
 }
 
@@ -282,6 +312,7 @@ static int handle(int event, int a, int b) {
     case EVT_SHOW:
     case EVT_FOREGROUND:
         if (exiting) return 1;
+        sync_device_info();
         visible = 1;
         if (first_show) {
             first_show = 0;
