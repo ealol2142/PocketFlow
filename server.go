@@ -24,7 +24,7 @@ import (
 //go:embed web/index.html web/app.js web/i18n.js web/logo.svg web/desktop.svg web/interface.svg web/style.css web/pdf
 var website embed.FS
 
-const version = "1.1.0"
+const version = "1.2.0"
 
 var assetTypes = map[string]string{
 	"/desktop.svg":   "image/svg+xml",
@@ -280,7 +280,8 @@ func (s *shelf) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case "GET /api/status":
 		sendJSON(w, 200, map[string]any{
-			"name": "PocketFlow", "version": version, "address": "http://" + s.host,
+			"iconState": os.Getenv("POCKETFLOW_ICON_STATE"),
+			"name":      "PocketFlow", "version": version, "address": "http://" + s.host,
 			"model": s.reader.name, "modelCode": s.reader.code, "preview": s.reader.preview,
 			"storage": s.storage(), "uptime": int(time.Since(s.started).Seconds()),
 		})

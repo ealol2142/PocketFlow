@@ -16,14 +16,14 @@ import (
 )
 
 type plan struct {
-	frontCover string
-	inkpad     bool
-	b          *book
-	changes    edits
-	additions  map[*element]string
-	files      map[string][]byte
-	chapters   map[string]bool
-	rotations  map[string]int
+	frontCover, frontPage, frontNav string
+	inkpad                          bool
+	b                               *book
+	changes                         edits
+	additions                       map[*element]string
+	files                           map[string][]byte
+	chapters                        map[string]bool
+	rotations                       map[string]int
 }
 
 var languageTag = regexp.MustCompile(`^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$`)
@@ -218,7 +218,7 @@ func (p *plan) setup(opts Options) error {
 			return errors.New("no reflowable XHTML spine documents")
 		}
 	}
-	return nil
+	return p.prepareFrontMatter(strings.TrimSpace(opts.Language))
 }
 
 func (p *plan) packageBytes(changedChapter bool) ([]byte, error) {
@@ -307,7 +307,10 @@ func Adapt(input, output string, opts Options) (err error) {
 	return check.archive.Close()
 }
 
-func writeMember(w *zip.Writer, name string, data []byte) error {
+func (p *plan) writeMember(w *zip.Writer, name string, data []byte) error {
+	if p.frontCover != "" {
+		return writeKnownMember(w, name, data, name == p.frontCover)
+	}
 	member, err := w.Create(name)
 	if err != nil {
 		return err
@@ -327,36 +330,41 @@ func (p *plan) write(w *zip.Writer) error {
 	if _, err = first.Write(mime); err != nil {
 		return err
 	}
-	// Some readers only inspect the beginning of the ZIP for their home tile.
-	// Adding a cover always changes the package, irrespective of chapter styles.
+	// Match the sequential ZIP layout used by the reader's home preview.
+	front := map[string]bool{}
 	if p.frontCover != "" {
-		if err = w.Copy(b.files["META-INF/container.xml"]); err != nil {
+		container, err := b.read("META-INF/container.xml", 256<<10)
+		if err != nil {
 			return err
 		}
 		opf, err := p.packageBytes(false)
 		if err != nil {
 			return err
 		}
-		if err = writeMember(w, b.packagePath, opf); err != nil {
-			return err
+		p.files["META-INF/container.xml"] = container
+		p.files[b.packagePath] = opf
+		for _, name := range []string{"META-INF/container.xml", b.packagePath, p.frontCover, p.frontPage, p.frontNav} {
+			if name == "" {
+				continue
+			}
+			if front[name] || name == "mimetype" || p.files[name] == nil {
+				return errors.New("invalid front matter in EPUB")
+			}
+			if err = p.writeMember(w, name, p.files[name]); err != nil {
+				return err
+			}
+			front[name] = true
+			delete(p.files, name)
 		}
-		entry, err := w.CreateHeader(&zip.FileHeader{Name: p.frontCover, Method: zip.Store})
-		if err != nil {
-			return err
-		}
-		if _, err = entry.Write(p.files[p.frontCover]); err != nil {
-			return err
-		}
-		delete(p.files, p.frontCover)
 	}
 	changed := false
 	for _, f := range b.archive.File {
 		name := f.Name
-		if name == "mimetype" || name == b.packagePath || (p.frontCover != "" && name == "META-INF/container.xml") {
+		if name == "mimetype" || name == b.packagePath || front[name] {
 			continue
 		}
 		if data, ok := p.files[name]; ok {
-			if err = writeMember(w, name, data); err != nil {
+			if err = p.writeMember(w, name, data); err != nil {
 				return err
 			}
 			continue
@@ -366,7 +374,7 @@ func (p *plan) write(w *zip.Writer) error {
 			if err != nil {
 				return err
 			}
-			if err = writeMember(w, name, data); err != nil {
+			if err = p.writeMember(w, name, data); err != nil {
 				return err
 			}
 			continue
@@ -385,7 +393,7 @@ func (p *plan) write(w *zip.Writer) error {
 					return fmt.Errorf("edited chapter %q exceeds 8 MiB", name)
 				}
 				changed = true
-				if err = writeMember(w, name, data); err != nil {
+				if err = p.writeMember(w, name, data); err != nil {
 					return err
 				}
 				continue
@@ -406,7 +414,7 @@ func (p *plan) write(w *zip.Writer) error {
 				return errors.New("invalid ZIP member size")
 			}
 		}
-		if err = w.Copy(f); err != nil {
+		if err = p.copyMember(w, f); err != nil {
 			return err
 		}
 	}
@@ -418,7 +426,7 @@ func (p *plan) write(w *zip.Writer) error {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		if err = writeMember(w, name, p.files[name]); err != nil {
+		if err = p.writeMember(w, name, p.files[name]); err != nil {
 			return err
 		}
 	}
@@ -432,5 +440,5 @@ func (p *plan) write(w *zip.Writer) error {
 	if bytes.Equal(opf, b.data) {
 		return w.Copy(b.files[b.packagePath])
 	}
-	return writeMember(w, b.packagePath, opf)
+	return p.writeMember(w, b.packagePath, opf)
 }

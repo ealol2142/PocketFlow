@@ -5,6 +5,7 @@ build/device text eol=lf
 build/test-host text eol=lf
 build/cc-arm text eol=lf
 *.wasm binary
+*.bmp binary
 *.bcmap binary
 *.ttf binary
 *.pfb binary

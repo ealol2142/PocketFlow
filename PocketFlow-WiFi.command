@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve only the PocketFlow installer on the local network for one hour."""
+"""Serve the regular and alternate PocketFlow downloads over local Wi-Fi."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,14 +10,41 @@ import time
 from urllib.parse import urlsplit
 
 APP = Path(__file__).resolve().with_name("PocketFlow.app")
-PAGE = """<!doctype html><html lang="ru"><meta charset="utf-8">
+PBI = APP.with_suffix(".pbi")
+APP_ROUTES = ("/PocketFlow.app", "/PFStart.app")
+TOOLS = {
+    "/PocketFlow-" + name + ".app": (
+        '#!/bin/sh\napp=/mnt/ext1/applications/PocketFlow.app\n'
+        'head -n 3 "$app" | grep -q "PocketFlow desktop icon" || exit 1\n'
+        'exec /bin/sh "$app" --' + action + '-icon\n'
+    ).encode("ascii")
+    for name, action in (("Icon", "install"), ("RestoreIcon", "restore"))
+}
+PACKAGE = """<h2>Установщик PBI → Downloads</h2>
+<p>Сначала выберите в браузере папку <b>Downloads</b>. Копирование PBI в applications не устанавливает приложение.</p>
+<p><a href="/PocketFlow.pbi">Скачать установщик PocketFlow.pbi</a></p>
+<ol>
+<li>Откройте <b>Библиотека → Папки → Downloads → PocketFlow.pbi</b>.</li>
+<li>Подтвердите установку. Дождитесь сообщения «Меню обновлено».</li>
+<li>Перезагрузите читалку и откройте «Приложения» → «Сервисы» → PocketFlow.</li>
+</ol>
+<p>Если установщик не открылся, воспользуйтесь вариантом APP ниже.</p>
+<p lang="en">Save the installer to <b>Downloads</b>. Copying a PBI into applications does not install it. Open <b>Library → Folders → Downloads → PocketFlow.pbi</b> and confirm installation. After “Menu updated”, restart once and open Applications → Services → PocketFlow. If the package does not open, use APP below.</p><hr>"""
+PAGE = ("""<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PocketFlow</title><h1>PocketFlow</h1>
-<p>Выберите в настройках браузера папку загрузки <b>applications</b> во внутренней памяти.</p>
-<p><a href="/PocketFlow.app">Скачать / Download PocketFlow.app</a></p>
-<p>После загрузки откройте «Приложения» → «Пользовательские» → PocketFlow.</p>
-<section lang="en"><p>Choose <b>applications</b> in internal storage as the browser download folder.</p>
-<p>After downloading, open Applications → User applications → PocketFlow.</p></section></html>""".encode("utf-8")
+<title>PocketFlow</title>
+<style>body{font:20px/1.45 sans-serif;color:black;background:white;max-width:38em;margin:1em auto;padding:0 1em}h1{font-size:1.5em}h2{font-size:1.1em}a{color:black;font-weight:bold;display:inline-block;border:2px solid;padding:.45em .7em}p[lang=en]{font-size:.85em}</style>
+<h1>PocketFlow</h1>""" + (PACKAGE if PBI.is_file() else "") + """
+<h2>Установка вручную · APP → applications</h2>
+<p>Выберите папку загрузки <b>applications</b>. Сохраните файл под именем PocketFlow.app и запустите его до перезагрузки. При обновлении ищите прежний ярлык в «Общих».</p>
+<p><a href="/PocketFlow.app">Скачать PocketFlow.app</a></p>
+<p lang="en">Save PocketFlow.app to applications. Launch it once before restarting. If upgrading, look under General first.</p>
+<hr><h2>Дополнительно · Other options</h2>
+<p>Следующие файлы сохраняйте в <b>applications</b>. Восстановление вернёт меню из резервной копии, если после установки его не меняли.</p>
+<p lang="en">Save tools in applications. Restore uses the original backup only if the menu is unchanged.</p>
+<p><a href="/PFStart.app">Запуск без правки меню / PFStart</a></p>
+<p><a href="/PocketFlow-Icon.app">Установить ярлык / Install shortcut</a></p>
+<p><a href="/PocketFlow-RestoreIcon.app">Восстановить меню / Restore menu</a></p></html>""").encode("utf-8")
 
 
 def network_address():
@@ -49,23 +76,25 @@ class Installer(BaseHTTPRequestHandler):
 
     def send_download(self):
         route = urlsplit(self.path).path
-        if route not in ("/", "/PocketFlow.app"):
+        download = APP if route in APP_ROUTES else PBI if route == "/PocketFlow.pbi" and PBI.is_file() else None
+        if route != "/" and download is None and route not in TOOLS:
             self.send_error(404)
             return
         binary = route != "/"
+        payload = TOOLS.get(route, PAGE)
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream" if binary else "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(APP.stat().st_size if binary else len(PAGE)))
+        self.send_header("Content-Length", str(download.stat().st_size if download else len(payload)))
         if binary:
-            self.send_header("Content-Disposition", 'attachment; filename="PocketFlow.app"')
+            self.send_header("Content-Disposition", f'attachment; filename="{route[1:]}"')
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         if self.command == "GET":
-            if binary:
-                with APP.open("rb") as source:
+            if download:
+                with download.open("rb") as source:
                     shutil.copyfileobj(source, self.wfile)
             else:
-                self.wfile.write(PAGE)
+                self.wfile.write(payload)
 
 
 def main():
@@ -79,7 +108,7 @@ def main():
             raise
         server = ThreadingHTTPServer((address, 0), Installer)
     with server:
-        print(f"На PocketBook откройте http://{address}:{server.server_port}/PocketFlow.app", flush=True)
+        print(f"На PocketBook откройте http://{address}:{server.server_port}/", flush=True)
         print("Ссылка доступна один час, пока Mac включён. Для остановки нажмите Ctrl+C.", flush=True)
         server.timeout = 1
         until = time.monotonic() + 3600

@@ -268,6 +268,7 @@ func (p *plan) cover(data []byte) error {
 		p.manifestItem(id, name, "image/"+typ, prop)
 		// Install a front page as well as the library thumbnail.
 		page := p.uniqueName("cover", ".xhtml")
+		p.frontPage = page
 		pageID := p.uniqueID("cover-page")
 		viewport := ""
 		if b.fixed {

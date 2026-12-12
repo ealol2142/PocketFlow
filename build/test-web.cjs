@@ -15,8 +15,11 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   Object.defineProperty(w.navigator,"platform",{value:platform});
   Object.defineProperty(w.navigator,"userAgent",{value:userAgent});
   w.TextEncoder = TextEncoder;
+  w.URL.createObjectURL=()=> "blob:http://reader.test/" + (++w.urlCount);
+  w.URL.revokeObjectURL=()=>{};
+  w.urlCount=0;
   w.HTMLDialogElement.prototype.showModal = function() { this.open = true; };
-  w.HTMLDialogElement.prototype.close = function() { this.open = false; };
+  w.HTMLDialogElement.prototype.close = function() { this.open = false; this.dispatchEvent(new w.Event("close")); };
   if (saved) w.localStorage.setItem("pocketflow.language",saved);
   w.storage = {total:14*2**30, free:5.5*2**30};
   w.fetch = async (url,opts={}) => {
@@ -36,17 +39,44 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     assert.ok(data[path],path);
     return new Response(JSON.stringify(data[path]));
   };
-  w.eval(read("i18n.js")+"\n"+read("app.js")+"\nwindow.test = { chooseUpload, i18n, navigate };");
+  w.previewModule={openPdfPreview:async()=>({
+    count:8,metadata:{title:"Test"},close:async()=>{},
+    async render(number,photo) {
+      return {thumb:new w.Blob([String(number)]),photos:photo===-1 && number===2?1:0};
+    }
+  })};
+  w.pdfConverter={async convert(file,{coverItem,onCover}) {
+    w.converted={file,coverItem};
+    if (coverItem) onCover(new w.File(["cover"],"cover.jpg",{type:"image/jpeg"}));
+    return new w.File(["converted"],"book.epub",{type:"application/epub+zip"});
+  }};
+  w.uploads=[];
+  w.XMLHttpRequest=class {
+    upload={};
+    open(method,url){ this.url=url; }
+    send(data) {
+      w.uploads.push({url:this.url,data});
+      this.status=200;
+      this.response={path:"/Books/"+data.get("file").name};
+      this.onload();
+    }
+  };
+  w.eval(read("i18n.js")+"\n"+read("app.js")
+    .replaceAll('import("/pdf/preview.mjs")','Promise.resolve(window.previewModule)')
+    .replaceAll('import("/pdf/prepare.mjs")','Promise.resolve(window.pdfConverter)')+
+    "\nwindow.test = { chooseUpload, i18n, navigate };");
   await tick();
   return w;
 }
 (async () => {
-  const w = await page("ru-RU");
+  const w = await page("ru-RU",null,"MacIntel","",{model:"PocketBook 740 Pro",modelCode:"PB740-2",iconState:"missing"});
   const q = selector => w.document.querySelector(selector);
   assert.equal(w.document.documentElement.lang,"ru");
   assert.deepEqual(Array.from(w.document.querySelectorAll("#tabs a"),a=>a.id),["tab-files","tab-device"]);
   assert.equal(q("#view-title").textContent,"Файловый менеджер");
   assert.equal(q("#device-model").textContent,"PocketBook 740 Pro (PB740-2)");
+  assert.match(q("#icon-status").textContent,/файлы значка отсутствуют/);
+  assert.equal(q("#icon-status").hidden,false);
   assert.equal(q("#library .device-name").textContent,"PocketBook 740 Pro");
   assert.equal(q("#device .device-name").textContent,"PocketBook 740 Pro");
   assert.equal(q("#storage-text").textContent,"Свободно 5,5 ГиБ из 14 ГиБ");
@@ -148,9 +178,27 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     assert.equal(q("#start-upload").textContent,lang==="en" ? "Upload to reader" : "Загрузить на читалку");
     assert.equal(q(".book-filename").textContent,"Моя книга.pdf");
     assert.equal(q(".upload-settings").disabled,true);
+    await tick();
+    assert.ok(q(".upload-book .current-cover img[src]"),"PDF cover must be visible before editing");
+    assert.equal(w.document.querySelectorAll(".upload-book .image-card").length,6);
+    assert.ok(q(".upload-book .pick-image").disabled);
+    if (lang==="en") assert.doesNotMatch(q(".pdf-preview").textContent,/[а-яё]/i);
     q('[data-key="enabled"]').click();
     await tick();
     assert.equal(q(".upload-settings").disabled,false);
+    q(".upload-book .pdf-parts").click();
+    await tick();
+    assert.equal(w.document.querySelectorAll(".upload-book .image-card").length,1);
+    q(".upload-book .image-turns button:last-child").click();
+    assert.equal(q(".chosen-cover img").style.transform,"rotate(90deg)");
+    q(".pdf-back").click();
+    await tick();
+    q(".pdf-next").click();
+    await tick();
+    assert.equal(w.document.querySelectorAll(".upload-book .image-card").length,2);
+    assert.equal(q(".chosen-cover").hidden,false);
+    q(".chosen-cover button").click();
+    assert.equal(q(".chosen-cover").hidden,true);
     assert.match(q(".upload-settings").textContent,lang==="en" ? /Reflowable text with OCR/ : /распознаванием сканов/);
     if (lang==="en") assert.doesNotMatch(q(".upload-settings").textContent.replaceAll("Моя книга",""),/[а-яё]/i);
     q("#cancel-upload").click();
@@ -272,6 +320,40 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     client.close();
   }
   w.close();
+  const upload=await page("en");
+  const find=selector=>upload.document.querySelector(selector);
+  const original=new upload.File(["untouched"],"original.pdf",{type:"application/pdf"});
+  const edited=new upload.File(["edited"],"second.pdf",{type:"application/pdf"});
+  upload.test.chooseUpload([edited,original],"/Books");
+  await tick();
+  find('[data-key="enabled"]').click();
+  const fullTitle="Северный ветер. " + "Длинный подзаголовок ".repeat(5).trim();
+  const titleField=find('.meta-fields input[name="title"]');
+  titleField.value=fullTitle.normalize("NFD");
+  find('.meta-fields input[name="author"]').value="Майя Орлова".normalize("NFD");
+  titleField.dispatchEvent(new upload.Event("input",{bubbles:true}));
+  assert.equal(find('[data-part="filename"]').textContent,"Майя Орлова — Северный ветер.epub");
+  find(".pdf-parts").click();
+  await tick();
+  find(".image-turns button:first-child").click();
+  find("#start-upload").click();
+  await tick();
+  assert.equal(upload.converted.file,edited);
+  assert.deepEqual({...upload.converted.coverItem},{number:2,photo:0,angle:270});
+  assert.equal(upload.uploads.length,2);
+  const [first,second]=upload.uploads;
+  assert.match(first.url,/api\/prepare/);
+  assert.equal(first.data.get("cover").name,"cover.jpg");
+  assert.equal(first.data.get("title"),fullTitle);
+  assert.equal(first.data.get("author"),"Майя Орлова");
+  assert.equal(first.data.get("name"),"Майя Орлова — Северный ветер.epub");
+  assert.equal(first.data.get("file").name,"book.epub");
+  assert.match(second.url,/api\/upload/);
+  assert.equal(second.data.has("cover"),false);
+  const fileReader=new upload.FileReader();
+  const received=await new Promise(resolve=>{fileReader.onload=()=>resolve(fileReader.result);fileReader.readAsText(second.data.get("file"));});
+  assert.equal(received,"untouched");
+  upload.close();
   const demo = await page("ru",null,"MacIntel","",{preview:true});
   assert.equal(demo.document.querySelector("#device-model").textContent,"Читалка не подключена");
   assert.equal(demo.document.querySelector("#storage-example").hidden,false);

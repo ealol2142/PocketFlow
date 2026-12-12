@@ -16,15 +16,17 @@ Use a short-lived branch based on `master`. Open a pull request against `master`
 
 ## Run checks
 
-Go tests use temporary folders and local TCP connections. The device tests need a C11 compiler. The browser tests need Node.js 22 or newer and jsdom. Install the test dependency outside the working tree.
+Go tests use temporary folders and local TCP connections. The device tests need a C11 compiler. The browser tests need Node.js 22 or newer with jsdom and a canvas implementation. Install the test dependencies outside the working tree.
 
 ```sh
 go vet ./...
 go test -race -count=1 ./...
 build/test-host
 test_deps="$(mktemp -d)"
-npm install --prefix "$test_deps" --ignore-scripts --no-audit --no-fund jsdom@26.1.0
-NODE_PATH="$test_deps/node_modules" node build/test-web.cjs
+npm install --prefix "$test_deps" --ignore-scripts --no-audit --no-fund jsdom@26.1.0 @napi-rs/canvas@0.1.100
+export NODE_PATH="$test_deps/node_modules"
+node build/test-web.cjs
+node build/test-pdf-preview.cjs
 ```
 
 For changes to the reader UI, build the app and check both orientations, touch controls, hardware keys and QR scanning on the target reader when available. State which checks used a simulator or a physical device.
@@ -42,6 +44,12 @@ git tag -a v1.2.3 -m "PocketFlow 1.2.3"
 git push origin refs/tags/v1.2.3
 ```
 
-The **Release** workflow sets the app version from the tag in a temporary source copy, runs the tests and builds for B288. GitHub Releases rejects standalone `.app` attachments. Each release contains `PocketFlow-WiFi.zip` and `SHA256SUMS`. The separate `downloads` branch holds the app for direct installation from the reader. The README button follows the latest published release.
+The **Release** workflow exports the tagged source, sets the app version from the tag, runs the tests and builds for B288. It verifies the ARM payload and the installer before publishing.
 
-For a tag that predates the workflow, choose **Actions → Release → Run workflow**, select `master` and enter the existing tag. The application and Wi-Fi helper come from the tag. The packaging script and instructions come from the workflow revision. Retries reuse the published ZIP and verify both checksums.
+- `PocketFlow.pbi` installs the app and the menu shortcut.
+- `PocketFlow-WiFi.zip` contains the same PBI, the standalone APP, the Mac helper, installation instructions and licenses.
+- `SHA256SUMS` covers the installer, the app and the ZIP. Extract the APP from the ZIP before checking all three hashes.
+
+After publication, the workflow downloads the release assets, verifies the hashes and compares the standalone installer with the one in the ZIP. It keeps versioned downloads on the `downloads` branch and updates the direct download links and README badge for the latest release.
+
+For an existing tag, choose **Actions → Release → Run workflow**, select `master` and enter the tag. Retries verify an existing release without replacing its assets. Older tags without a PBI builder retain the APP-only ZIP format.

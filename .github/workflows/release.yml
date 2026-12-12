@@ -64,8 +64,10 @@ jobs:
           go vet ./...
           go test -race -count=1 ./...
           build/test-host
-          npm install --prefix "$RUNNER_TEMP/web" --ignore-scripts --no-audit --no-fund jsdom@26.1.0
-          NODE_PATH="$RUNNER_TEMP/web/node_modules" node build/test-web.cjs
+          npm install --prefix "$RUNNER_TEMP/web" --ignore-scripts --no-audit --no-fund jsdom@26.1.0 @napi-rs/canvas@0.1.100
+          export NODE_PATH="$RUNNER_TEMP/web/node_modules"
+          node build/test-web.cjs
+          if [[ -f build/test-pdf-preview.cjs ]]; then node build/test-pdf-preview.cjs; fi
       - name: Build and validate the B288 package
         run: |
           echo 'ziglang==0.13.0 --hash=sha256:3ce0c9f16547e5d61b32e0d226926e9a2552ef4b91fccf7ab5ea1a623a77824b' > "$RUNNER_TEMP/zig.txt"
@@ -104,7 +106,7 @@ jobs:
         with:
           name: pocketflow-${{ github.run_id }}
           path: dist
-      - name: Publish the Wi-Fi ZIP and checksums
+      - name: Publish and verify the installer, Wi-Fi ZIP and checksums
         working-directory: dist
         shell: bash
         run: |
@@ -113,15 +115,22 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release view "$TAG" --json isDraft --jq '.isDraft == false' | grep -Fx true
           else
+            assets=(PocketFlow-WiFi.zip SHA256SUMS)
+            if [[ -f PocketFlow.pbi ]]; then assets+=(PocketFlow.pbi); fi
             gh release create "$TAG" --verify-tag --title "PocketFlow ${TAG#v}" \
-              --notes-file notes.md PocketFlow-WiFi.zip SHA256SUMS
+              --notes-file notes.md "${assets[@]}"
           fi
           gh release download "$TAG" --dir published -p PocketFlow-WiFi.zip -p SHA256SUMS
           cd published
           unzip -p PocketFlow-WiFi.zip PocketFlow.app > PocketFlow.app
+          if unzip -Z1 PocketFlow-WiFi.zip | grep -Fx PocketFlow.pbi; then
+            gh release download "$TAG" -p PocketFlow.pbi
+            test -s PocketFlow.pbi
+            unzip -p PocketFlow-WiFi.zip PocketFlow.pbi | cmp - PocketFlow.pbi
+          fi
           sha256sum --check SHA256SUMS
           gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
-      - name: Serve the verified app directly to PocketBook browsers
+      - name: Serve verified downloads to PocketBook browsers
         shell: bash
         run: |
           latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
@@ -132,18 +141,21 @@ jobs:
           else
             git switch --orphan downloads
           fi
-          app=dist/published/PocketFlow.app
           mkdir -p "$TAG"
-          if [[ -e "$TAG/PocketFlow.app" ]]; then
-            cmp "$app" "$TAG/PocketFlow.app"
-          else
-            cp "$app" "$TAG/PocketFlow.app"
-          fi
-          git add -f "$TAG/PocketFlow.app"
-          if [[ "$TAG" == "$latest" ]]; then
-            cp "$app" PocketFlow.app
-            git add -f PocketFlow.app
-          fi
+          for file in PocketFlow.app PocketFlow.pbi; do
+            src="dist/published/$file"
+            if [[ ! -f "$src" ]]; then continue; fi
+            if [[ -e "$TAG/$file" ]]; then
+              cmp "$src" "$TAG/$file"
+            else
+              cp "$src" "$TAG/$file"
+            fi
+            git add -f "$TAG/$file"
+            if [[ "$TAG" == "$latest" ]]; then
+              cp "$src" "$file"
+              git add -f "$file"
+            fi
+          done
           if ! git diff --cached --quiet; then
             git commit -m "Provide the PocketBook download for $TAG"
             git push origin HEAD:refs/heads/downloads

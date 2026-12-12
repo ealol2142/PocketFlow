@@ -13,16 +13,35 @@ import (
 )
 
 func main() {
+	icon := flag.String("desktop-icon", "", "install or restore the PocketFlow menu icon locally")
 	libraryScan := flag.Bool("library-scan", false, "refresh the PocketBook library after publishing a book")
 	fallback := flag.Bool("recovery", false, "use the stock reader to display connection details for 15 minutes")
 	card := flag.String("card", "", "write a recovery connection card as an EPUB")
 	flag.Parse()
+	if *icon != "" {
+		root, err := os.OpenRoot("/mnt/ext1")
+		if err == nil {
+			err = changeIcon(root, *icon)
+			root.Close()
+		}
+		if err != nil {
+			fmt.Println("PocketFlow\n\nНе удалось изменить значок.\nCould not change the menu icon.")
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		fmt.Println("PocketFlow\n\nМеню обновлено. Перезагрузите PocketBook.\nMenu updated. Restart your PocketBook.")
+		return
+	}
 	if *libraryScan {
 		if err := pocketflow.RunLibraryScan(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		return
+	}
+	if root, err := os.OpenRoot("/mnt/ext1"); err == nil {
+		os.Setenv("POCKETFLOW_ICON_STATE", startMenu(root, os.Getenv("POCKETFLOW_SETUP_MENU") == "1"))
+		root.Close()
 	}
 	session, err := pocketflow.StartDevice()
 	if err != nil {

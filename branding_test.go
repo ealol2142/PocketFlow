@@ -12,6 +12,7 @@ import (
 )
 
 func TestInterfaceAssets(t *testing.T) {
+	t.Setenv("POCKETFLOW_ICON_STATE", "missing")
 	server := &shelf{host: "reader.test", started: time.Now()}
 	for _, tc := range []struct{ path, contentType, fragment string }{
 		{"/", "text/html", "PocketFlow"},
@@ -21,6 +22,8 @@ func TestInterfaceAssets(t *testing.T) {
 		{"/interface.svg", "image/svg+xml", `<symbol id="library"`},
 		{"/i18n.js", "text/javascript", "pocketflow.language"},
 		{"/app.js", "text/javascript", "i18n.onChange"},
+		{"/pdf/preview.mjs", "text/javascript", "openPdfPreview"},
+		{"/api/status", "application/json", `"iconState":"missing"`},
 		{"/api/status", "application/json", `"name":"PocketFlow"`},
 	} {
 		req := httptest.NewRequest("GET", "http://reader.test"+tc.path, nil)
@@ -34,7 +37,7 @@ func TestInterfaceAssets(t *testing.T) {
 }
 
 func TestLegacyStagingNamesRemainPrivate(t *testing.T) {
-	for _, path := range []string{"books/.pocketshelf-secret", ".PocketFlow-stage/temp"} {
+	for _, path := range []string{"books/.pocketshelf-secret", ".PocketFlow-stage/temp", "applications/.pocketflow-a123bc/connection.epub", "applications/.pocketflow-a123bc/connection.txt"} {
 		if !protected(path) {
 			t.Errorf("staging path exposed: %q", path)
 		}

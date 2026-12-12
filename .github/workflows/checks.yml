@@ -32,5 +32,7 @@ jobs:
         run: |
           node --check web/app.js
           node --check web/i18n.js
-          npm install --prefix "$RUNNER_TEMP/web" --ignore-scripts --no-audit --no-fund jsdom@26.1.0
-          NODE_PATH="$RUNNER_TEMP/web/node_modules" node build/test-web.cjs
+          npm install --prefix "$RUNNER_TEMP/web" --ignore-scripts --no-audit --no-fund jsdom@26.1.0 @napi-rs/canvas@0.1.100
+          export NODE_PATH="$RUNNER_TEMP/web/node_modules"
+          node build/test-web.cjs
+          node build/test-pdf-preview.cjs

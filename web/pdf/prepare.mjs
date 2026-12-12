@@ -185,7 +185,7 @@ async function chapterLinks(pdf, chapterStarts) {
   catch { return ""; } // Broken bookmark data must not prevent conversion.
 }
 
-export async function convert(file,{pages=false,mode=pages ? "images" : "text",onProgress=()=>{},onResult=()=>{}}={}) {
+export async function convert(file,{pages=false,mode=pages ? "images" : "text",coverItem,onCover,onProgress=()=>{},onResult=()=>{}}={}) {
   if(file.size>maxBytes) throw new Error("Для обработки в браузере выберите PDF до 192 МиБ.");
   const task=getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:assets+"cmaps/",cMapPacked:true,
     standardFontDataUrl:assets+"standard_fonts/",wasmUrl:assets+"wasm/",iccUrl:assets+"iccs/",
@@ -195,11 +195,17 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",o
     const pdf=await task.promise;
     if(pdf.numPages>1500) throw new Error("Для обработки разделите PDF на части до 1500 страниц.");
     if(pdf.isPureXfa) throw new Error("PDF с интерактивной формой XFA можно загрузить без изменений.");
+    if (coverItem) {
+      const {renderPdfItem}=await import("./preview.mjs");
+      const {number,photo,angle}=coverItem;
+      const {thumb}=await renderPdfItem(pdf,number,photo,1872,angle);
+      onCover(new File([thumb],"cover.jpg",{type:"image/jpeg"}));
+    }
     const {info,metadata}=await pdf.getMetadata();
     const name=file.name.replace(/\.pdf$/i,"");
     const metaValue=k=>{const v=metadata?.get(k);return (Array.isArray(v)?v.join(", "):typeof v==="string"?v:"").trim();};
-    const title=metaValue("dc:title") || info?.Title || name || "Книга";
-    const author=metaValue("dc:creator") || info?.Author || "";
+    const title=(metaValue("dc:title") || info?.Title || name || "Книга").normalize("NFC");
+    const author=(metaValue("dc:creator") || info?.Author || "").normalize("NFC");
     const language=metaValue("dc:language") || info?.Language || "und";
     const isbn=metaValue("prism:isbn") || metaValue("pdfx:isbn") || metaValue("dc:identifier");
     const zip={mimetype:[strToU8("application/epub+zip"),{level:0}],"META-INF/container.xml":strToU8(container)};

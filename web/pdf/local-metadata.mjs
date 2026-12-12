@@ -149,14 +149,17 @@ async function pdfMeta(file) {
   GlobalWorkerOptions.workerSrc = new URL("./pdf.worker.min.mjs", import.meta.url).href;
   const task = getDocument({data:await data(file), isEvalSupported:false, disableFontFace:true, enableXfa:false});
   try {
-    const pdf = await task.promise, {info,metadata} = await pdf.getMetadata();
-    const get = key => {
-      const v = metadata?.get(key);
-      return Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "";
-    };
-    return {title:get("dc:title") || info?.Title, author:get("dc:creator") || info?.Author,
-      language:get("dc:language") || info?.Language, isbn:isbn([get("prism:isbn"),get("pdfx:isbn"),get("dc:identifier")])};
+    return await pdfMetadata(await task.promise);
   } finally { await task.destroy(); }
+}
+export async function pdfMetadata(pdf) {
+  const {info,metadata} = await pdf.getMetadata();
+  const get = key => {
+    const v = metadata?.get(key);
+    return Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "";
+  };
+  return {title:get("dc:title") || info?.Title, author:get("dc:creator") || info?.Author,
+    language:get("dc:language") || info?.Language, isbn:isbn([get("prism:isbn"),get("pdfx:isbn"),get("dc:identifier")])};
 }
 export async function readMetadata(file) {
   if (/\.pdf$/i.test(file.name)) return pdfMeta(file);

@@ -207,6 +207,20 @@ function showReaderInfo() {
   document.querySelectorAll(".connection .led").forEach(n => n.hidden = !!preview);
   const detail = label && modelCode && !label.includes(modelCode) ? label + " (" + modelCode + ")" : label;
   $("device-model").textContent = preview ? t("Читалка не подключена") : detail || t("Не определена");
+  const iconStatus = {
+    services:t("Ярлык PocketFlow добавлен в раздел «Сервисы»."),
+    restartServices:t("Ярлык готов. Перезагрузите PocketBook и откройте «Приложения» → «Сервисы» → PocketFlow."),
+    restart:t("Перезагрузите PocketBook. Ярлык появится в разделе «Общие»."),
+    legacy:t("В разделе «Общие» остался прежний ярлык PocketFlow."),
+    failed:t("Не удалось записать значок PocketFlow. Проверьте свободное место."),
+    missing:t("В меню есть ярлык PocketFlow, но файлы значка отсутствуют. Для запуска используйте PFStart."),
+    configured:t("Значок PocketFlow прописан в меню читалки."),
+    restored:t("Восстановлен стандартный значок."),
+    unsupported:t("Меню этой прошивки отличается. Настройки значка оставлены без изменений."),
+  };
+  const note=$("icon-status");
+  note.textContent=iconStatus[readerInfo.iconState] || "";
+  note.hidden=!note.textContent;
 }
 async function start() {
   $("retry").hidden = true;
@@ -552,15 +566,15 @@ function metadataChanges(inputs, original) {
   const changes = {};
   for (const [key,input] of Object.entries(inputs)) {
     const value = input.value.trim();
-    if (value && value !== (original[key] || "")) changes[key] = value;
+    if (value && value !== (original[key] || "")) changes[key] = value.normalize("NFC");
   }
   return changes;
 }
 
 // Keep a small page of illustrations mounted on large, scanned books.
 const nativeRotation = item => ["image/jpeg","image/png","image/gif"].includes(item.mime);
-function illustrationPicker(container, images, select, selection) {
-  const turns = new Map();
+function illustrationPicker(container, images, select, selection, options={}) {
+  const turns = options.turns || new Map();
   const heading = el("div","gallery-heading");
   const title = el("h4","",t("Изображения в книге") + " · " + images.length);
   const grid = el("div","image-grid"), summary = el("span","help");
@@ -571,6 +585,7 @@ function illustrationPicker(container, images, select, selection) {
   const pageNumber = el("span");
   controls.append(previous,pageNumber,next);
   heading.append(title,controls);
+  heading.hidden=!!options.parts;
   const limit = 6;
   controls.hidden = images.length <= limit;
   const preview = el("div","image-preview");
@@ -588,6 +603,11 @@ function illustrationPicker(container, images, select, selection) {
       const angle = turns.get(card.dataset.key) || 0;
       const chosen = key === card.dataset.key;
       const pick = card.querySelector(".pick-image");
+      if (options.canEdit) {
+        const disabled=!options.canEdit() || card.querySelector(".image-thumb").disabled;
+        pick.disabled=disabled;
+        for (const b of card.querySelectorAll(".image-turns button")) b.disabled=disabled;
+      }
       card.classList.toggle("picked",chosen);
       pick.setAttribute("aria-pressed",String(chosen));
       pick.textContent = chosen ? t("Выбрана") : t("На обложку");
@@ -595,10 +615,10 @@ function illustrationPicker(container, images, select, selection) {
       card.querySelector(".turn-value").textContent = angle + "°";
     }
     if (enlarged) preview.querySelector("img").style.transform = "rotate("+(turns.get(enlarged)||0)+"deg)";
-    const coverOnly = key && !nativeRotation(selection());
+    const coverOnly = key && !nativeRotation(selection()) && !options.parts;
     summary.textContent = coverOnly ? t("Для этого формата поворот применяется только к обложке.") :
       turns.size ? t("Изображений с поворотом в копии: ") + turns.size : "";
-    summary.hidden = !summary.textContent;
+    summary.hidden = !!options.parts || !summary.textContent;
   }
   function show(index) {
     hidePreview();
@@ -648,7 +668,13 @@ function illustrationPicker(container, images, select, selection) {
         left.disabled=right.disabled=pick.disabled=figure.disabled=true;
       };
       img.src=item.thumbnail;
-      card.append(figure,caption,actions,pick); grid.append(card);
+      card.append(figure,caption,actions,pick);
+      if (item.photos && options.parts) {
+        const parts=button(t("Картинки") + " · " + item.photos,"mini pdf-parts",()=>options.parts(item));
+        parts.title=t("Изображения на странице ") + item.pdf.number;
+        card.append(parts);
+      }
+      grid.append(card);
     }
     refresh();
   }
@@ -657,6 +683,101 @@ function illustrationPicker(container, images, select, selection) {
     show(0);
   } else container.append(el("p","help",t("В книге нет отдельных изображений.")));
   return {refresh,turns};
+}
+
+// Only retain one batch of thumbnails. The cover job stores page and image
+// numbers so it can be rendered at full resolution after the dialog closes.
+function pdfPicker(host, doc, select, selection, setCurrent, canEdit) {
+  const turns=new Map(), limit=6;
+  const heading=el("div","gallery-heading"), title=el("h4");
+  const hint=el("p","help"), nav=el("div","gallery-nav");
+  const box=el("div","book-images"), status=el("span","help");
+  status.setAttribute("role","status");
+  let active, start=0, pagesStart=0, detail, disposed=false, loading=false, currentShown=false;
+  const urls=[];
+  const back=button(t("К страницам"),"mini pdf-back",()=>show(pagesStart));
+  const previous=iconButton(t("Предыдущие изображения"),"previous",()=>show(Math.max(0,start-limit),detail));
+  const next=iconButton(t("Следующие изображения"),"next",()=>show(start+limit,detail));
+  next.classList.add("pdf-next");
+  const jump=el("input"), range=el("span");
+  jump.type="text"; jump.inputMode="numeric"; jump.maxLength=5;
+  jump.setAttribute("aria-label",t("Перейти к странице"));
+  jump.title=t("Перейти к странице");
+  function go() {
+    const n=Number(jump.value);
+    if (!loading && Number.isInteger(n) && n>=1 && n<=doc.count) show(n-1);
+    else jump.value=String(start+1);
+  }
+  jump.onchange=go;
+  jump.onkeydown=e=>{ if (e.key==="Enter") { e.preventDefault(); go(); } };
+  nav.append(previous,jump,range,next);
+  const collapse=button(t("Свернуть"),"mini",()=>{
+    box.hidden=!box.hidden;
+    collapse.textContent=box.hidden ? t("Показать") : t("Свернуть");
+    collapse.setAttribute("aria-expanded",String(!box.hidden));
+    nav.hidden=box.hidden || (!!detail && detail.photos<=limit);
+    back.hidden=box.hidden || !detail;
+    hint.hidden=box.hidden;
+  });
+  collapse.setAttribute("aria-expanded","true");
+  heading.append(title,back,nav,collapse);
+  host.append(heading,hint,status,box);
+  function refresh() {
+    hint.textContent=canEdit() ? t("Выберите страницу или рисунок для обложки EPUB. Поворот изменит только обложку.") :
+      t("Чтобы выбрать и повернуть обложку, включите адаптацию и выберите EPUB.");
+    active?.refresh();
+  }
+  function release() {
+    active=null;
+    box.replaceChildren();
+    for (const url of urls.splice(0)) URL.revokeObjectURL(url);
+  }
+  $("dialog").addEventListener("close",()=>{
+    disposed=true; release(); doc.close().catch(()=>{});
+  },{once:true});
+  async function show(offset, item) {
+    if (disposed || loading) return;
+    loading=true; release();
+    start=offset; detail=item;
+    if (!detail) pagesStart=start;
+    const total=detail ? detail.photos : doc.count, end=Math.min(start+limit,total);
+    title.textContent=detail ? t("Изображения на странице ")+detail.pdf.number : t("Страницы PDF");
+    previous.disabled=next.disabled=jump.disabled=back.disabled=true;
+    back.hidden=!detail;
+    jump.hidden=!!detail;
+    jump.value=String(start+1);
+    range.textContent=(detail ? String(start+1) : "")+(start+1===end?"":"–"+end)+" / "+total;
+    nav.hidden=!!detail && total<=limit;
+    status.hidden=false;
+    status.textContent=t("Загружаем миниатюры…");
+    const items=[];
+    for (let i=start;i<end;i++) {
+      const number=detail ? detail.pdf.number : i+1, photo=detail ? i : -1;
+      try {
+        const {thumb,photos}=await doc.render(number,photo);
+        if (disposed) return;
+        if (!currentShown && number===1 && photo===-1) {
+          setCurrent(thumb,t("Первая страница PDF"));
+          currentShown=true;
+        }
+        const thumbnail=URL.createObjectURL(thumb);
+        urls.push(thumbnail);
+        const name=t("Страница ")+number+(detail ? " · "+t("Рисунок ")+(i+1) : "");
+        items.push({key:number+":"+photo,pdf:{number,photo},name,thumb,thumbnail,mime:"application/pdf",photos:detail?0:photos});
+      } catch {
+        if (disposed) return;
+      }
+    }
+    if (items.length) active=illustrationPicker(box,items,select,selection,{turns,canEdit,parts:item=>show(0,item)});
+    status.hidden=items.length===end-start;
+    status.textContent=status.hidden ? "" : t("Некоторые миниатюры недоступны. Можно выбрать другую страницу.");
+    previous.disabled=!start;
+    next.disabled=end>=total;
+    jump.disabled=back.disabled=loading=false;
+  }
+  refresh();
+  show(0);
+  return {turns,refresh};
 }
 
 async function rasterCover(item, angle) {
@@ -698,9 +819,10 @@ function coverPicker(container, bookValues, inline = false, images = []) {
   chosen.append(chosenImage,chosenLabel,reset);
   comparison.append(current,chosen);
   let originalURL="", gallery;
-  function setCurrent(src) {
+  function setCurrent(src, label=t("Текущая обложка")) {
     current.hidden=false;
-    currentLabel.textContent=src ? t("Текущая обложка") : t("Обложка не указана");
+    currentLabel.textContent=src ? label : t("Обложка не указана");
+    original.alt=label;
     original.hidden=!src;
     if (!src) return;
     if (typeof src!=="string") originalURL=URL.createObjectURL(src);
@@ -775,10 +897,11 @@ function coverPicker(container, bookValues, inline = false, images = []) {
   if (!inline) panel.ontoggle = () => { if (panel.open) sync(); };
   function select(item) {
     clearObjectURL();
+    if (selection?.pdf && selection.key!==item?.key) gallery.turns.delete(selection.key);
     selection = item;
     setError(localErrorNode);
     if (!item?.file) local.value = "";
-    if (item?.file) objectURL = URL.createObjectURL(item.file);
+    if (item?.file || item?.thumb) objectURL = URL.createObjectURL(item.file || item.thumb);
     chosen.hidden = !item;
     chosenImage.hidden = !item;
     chosenImage.alt = t("Новая обложка");
@@ -858,7 +981,16 @@ function coverPicker(container, bookValues, inline = false, images = []) {
     }
     if (Object.keys(rotations).length) data.set("rotations",JSON.stringify(rotations));
   }
-  return {sync, pauseSearch, setCurrent, appendEdits, get value() { return selection; }};
+  function attachPdf(host,doc,canEdit) {
+    host.replaceChildren(comparison);
+    reset.textContent=t("Сбросить выбор");
+    gallery=pdfPicker(host,doc,select,()=>selection,setCurrent,canEdit);
+  }
+  return {sync, pauseSearch, setCurrent, appendEdits, attachPdf,refresh(){gallery?.refresh();},
+    get value() {
+      if (selection?.pdf) return {pdf:{...selection.pdf,angle:gallery.turns.get(selection.key)||0}};
+      return selection;
+    }};
 }
 
 const sourceExtension = name => name.match(/\.fb2\.zip$|\.[^.]+$/i)?.[0] || "";
@@ -931,10 +1063,25 @@ function uploadBook(file, list, changed) {
   const values = () => ({title:inputs.title.value.trim() || source.title || removeCopySuffix(sourceTitle(stem)),
     author:inputs.author.value.trim() || source.author, isbn:source.isbn});
   const cover = coverPicker(section.querySelector(".cover-slot"),values,true);
+  const preview = isPDF(file) ? el("section","book-images pdf-preview") : null;
+  if (preview) {
+    preview.append(el("p","help",t("Открываем PDF в браузере…")));
+    settings.before(control("mode"),preview);
+  }
   let manualName;
   const outExt = () => prepare() ? ".epub" : ext;
   const suggestedName = () => {
     const meta = prepare() ? {title:inputs.title.value.trim() || source.title,author:inputs.author.value.trim() || source.author} : source;
+    if (isPDF(file) && prepare()) {
+      const title = meta.title.normalize("NFC"), author = meta.author.normalize("NFC");
+      const full = displayName(title,author,stem,outExt());
+      // Keep long subtitles in the book, out of the home screen file path.
+      const main = title.split(". ",1)[0].trim();
+      if (nameBytes(full) > 180 && main !== title && [...main].length >= 8) {
+        return displayName(main,author,stem,outExt());
+      }
+      return full;
+    }
     return displayName(meta.title,meta.author,stem,outExt());
   };
   const requiresMeta = () => enabled.checked && (prepare() || naming.value === "book");
@@ -955,7 +1102,9 @@ function uploadBook(file, list, changed) {
   }
   function refresh() {
     settings.disabled = !enabled.checked;
+    if (preview) control("mode").disabled=!enabled.checked;
     edits.disabled = !prepare();
+    cover.refresh();
     name.disabled = naming.value !== "custom";
     name.required = enabled.checked && !name.disabled;
     const automatic = naming.value === "book" ? suggestedName() : stem + outExt();
@@ -985,16 +1134,26 @@ function uploadBook(file, list, changed) {
     changed();
   }
   async function loadMeta() {
-    if (started || !requiresMeta()) return;
+    if (started || (!requiresMeta() && !preview)) return;
     started = true; pending = true; part("metastatus").textContent = t("Читаем метаданные на вашем устройстве…"); refresh();
     try {
-      const {readMetadata} = await import("/pdf/local-metadata.mjs");
-      const meta = await readMetadata(file);
+      let meta;
+      if (preview) {
+        const {openPdfPreview}=await import("/pdf/preview.mjs");
+        const doc=await openPdfPreview(file);
+        if (!section.isConnected || !$("dialog").open) { await doc.close(); return; }
+        meta=doc.metadata;
+        cover.attachPdf(preview,doc,prepare);
+      } else {
+        const {readMetadata} = await import("/pdf/local-metadata.mjs");
+        meta=await readMetadata(file);
+      }
       if ((existingEpub || /\.fb2(?:\.zip)?$/i.test(file.name)) && section.isConnected) cover.setCurrent(meta.cover);
       for (const key of Object.keys(source)) if (meta[key]) source[key] = meta[key];
       for (const [key,input] of Object.entries(inputs)) if (!input.dataset.edited) input.value = source[key];
       part("metastatus").textContent = "";
     } catch (_) {
+      if (preview) preview.textContent=t("Просмотр PDF недоступен. Вы можете отправить оригинал без изменений.");
       part("metastatus").textContent = t("Метаданные не удалось прочитать. Можно заполнить поля вручную.");
     } finally {
       pending = false; cover.sync(); refresh();
@@ -1036,9 +1195,11 @@ function uploadBook(file, list, changed) {
         name.focus();
         throw new Error(t("Проверьте имя файла «") + file.name + t("». Укажите допустимое имя") + (outExt() ? t(" с расширением ") + outExt() : "") + ".");
       }
+      const byBook = naming.value === "book";
+      const uploadName = manual || (byBook ? suggestedName() : file.name);
+      const targetName = byBook && prepare() && isPDF(file) ? uploadName : manual;
       return {file, prepare:prepare(), layout:layout.checked && !layout.disabled, pdfMode:pdfMode.value,
-        naming:naming.value === "book" ? "book" : "original", manual,
-        uploadName:manual || (naming.value === "book" ? suggestedName() : file.name),
+        naming:byBook ? "book" : "original", targetName, uploadName,
         metadata:metadataChanges(inputs,source), cover:cover.value};
     }
   };
@@ -1075,7 +1236,7 @@ function transfer(file,path,job,progress,status) {
       params.set("layout",job.layout ? "1" : "0");
       params.set("naming",job.naming);
       for (const [key,value] of Object.entries(job.metadata)) data.append(key,value);
-      if (job.manual) data.append("name",job.manual);
+      if (job.targetName) data.append("name",job.targetName);
       if (job.cover?.file) data.append("cover",job.cover.file,job.cover.file.name);
       if (job.cover?.id) data.append("coverId",job.cover.id);
     }
@@ -1129,7 +1290,8 @@ async function preparePdfUpload(job, row, status, progress) {
   const pdf = await import("/pdf/prepare.mjs");
   let source, stats;
   try {
-    source = await pdf.convert(file,{mode:job.pdfMode,onResult(value){stats=value;},onProgress(page,total,step) {
+    source = await pdf.convert(file,{mode:job.pdfMode,coverItem:job.cover?.pdf,onCover(file){job.cover={file};},
+      onResult(value){stats=value;},onProgress(page,total,step) {
       const stage = step === "ocr" ? t("Распознавание текста") : t("Подготовка PDF");
       status.textContent = stage + t(" · страница ") + page + t(" из ") + total;
       if (total) progress.value = page / total;
