@@ -344,7 +344,7 @@ func TestEPUB2FixedDisplayOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := outputFiles(t, out)
-	if !strings.Contains(f["Книга/pocketflow-cover.xhtml"], `name="viewport" content="width=3, height=4"`) {
+	if !strings.Contains(f["Книга/cover.xhtml"], `name="viewport" content="width=3, height=4"`) {
 		t.Fatal("missing fixed cover viewport")
 	}
 }

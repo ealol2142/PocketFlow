@@ -16,12 +16,14 @@ import (
 )
 
 type plan struct {
-	inkpad    bool
-	b         *book
-	changes   edits
-	additions map[*element]string
-	files     map[string][]byte
-	chapters  map[string]bool
+	frontCover string
+	inkpad     bool
+	b          *book
+	changes    edits
+	additions  map[*element]string
+	files      map[string][]byte
+	chapters   map[string]bool
+	rotations  map[string]int
 }
 
 var languageTag = regexp.MustCompile(`^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$`)
@@ -180,6 +182,9 @@ func (p *plan) setup(opts Options) error {
 	if err := p.field(b.language, "language", opts.Language); err != nil {
 		return err
 	}
+	if err := p.editImages(&opts); err != nil {
+		return err
+	}
 	if len(opts.Cover) > 0 {
 		if err := p.cover(opts.Cover); err != nil {
 			return err
@@ -218,7 +223,7 @@ func (p *plan) setup(opts Options) error {
 
 func (p *plan) packageBytes(changedChapter bool) ([]byte, error) {
 	b := p.b
-	if b.version3 && (len(p.changes) > 0 || len(p.additions) > 0 || len(p.files) > 0 || changedChapter) {
+	if b.version3 && (len(p.changes) > 0 || len(p.additions) > 0 || len(p.files) > 0 || len(p.rotations) > 0 || changedChapter) {
 		now := time.Now().UTC().Format("2006-01-02T15:04:05Z")
 		var modified *element
 		for _, n := range b.metadata.children {
@@ -235,7 +240,7 @@ func (p *plan) packageBytes(changedChapter bool) ([]byte, error) {
 		}
 	}
 	for n, value := range p.additions {
-		p.changes.inside(n, value, false, false)
+		p.changes.inside(n, value, false, n == b.manifest && p.frontCover != "")
 	}
 	return p.changes.apply(b.data)
 }
@@ -322,13 +327,45 @@ func (p *plan) write(w *zip.Writer) error {
 	if _, err = first.Write(mime); err != nil {
 		return err
 	}
+	// Some readers only inspect the beginning of the ZIP for their home tile.
+	// Adding a cover always changes the package, irrespective of chapter styles.
+	if p.frontCover != "" {
+		if err = w.Copy(b.files["META-INF/container.xml"]); err != nil {
+			return err
+		}
+		opf, err := p.packageBytes(false)
+		if err != nil {
+			return err
+		}
+		if err = writeMember(w, b.packagePath, opf); err != nil {
+			return err
+		}
+		entry, err := w.CreateHeader(&zip.FileHeader{Name: p.frontCover, Method: zip.Store})
+		if err != nil {
+			return err
+		}
+		if _, err = entry.Write(p.files[p.frontCover]); err != nil {
+			return err
+		}
+		delete(p.files, p.frontCover)
+	}
 	changed := false
 	for _, f := range b.archive.File {
 		name := f.Name
-		if name == "mimetype" || name == b.packagePath {
+		if name == "mimetype" || name == b.packagePath || (p.frontCover != "" && name == "META-INF/container.xml") {
 			continue
 		}
 		if data, ok := p.files[name]; ok {
+			if err = writeMember(w, name, data); err != nil {
+				return err
+			}
+			continue
+		}
+		if degrees := p.rotations[name]; degrees != 0 {
+			data, err := b.imageData(name, degrees, false)
+			if err != nil {
+				return err
+			}
 			if err = writeMember(w, name, data); err != nil {
 				return err
 			}
@@ -384,6 +421,9 @@ func (p *plan) write(w *zip.Writer) error {
 		if err = writeMember(w, name, p.files[name]); err != nil {
 			return err
 		}
+	}
+	if p.frontCover != "" {
+		return nil
 	}
 	opf, err := p.packageBytes(changed)
 	if err != nil {

@@ -19,7 +19,8 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   w.HTMLDialogElement.prototype.close = function() { this.open = false; };
   if (saved) w.localStorage.setItem("pocketflow.language",saved);
   w.storage = {total:14*2**30, free:5.5*2**30};
-  w.fetch = async url => {
+  w.fetch = async (url,opts={}) => {
+    if (opts.method==="POST" && url==="/api/epub") { w.lastEdit=opts.body;return new Response(JSON.stringify({path:"/Books/New.epub"})); }
     const path = String(url).split("?")[0];
     const data = {
       "/api/status":{name:"PocketFlow",...reader,storage:w.storage,version:"1.0.0"},
@@ -28,7 +29,9 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
         {name:"Издание.epub",dir:false,path:"/Books/Издание.epub",size:1638400,modified:1769999999}
       ]},
       "/api/library":{status:"done"},
-      "/api/epub":{title:"Название",author:"Автор",language:"ru"}
+      "/api/epub":{title:"Название",author:"Автор",language:"ru",images:Array.from({length:8},(_,n)=>({
+          key:"id"+n, mime:"image/png", name:"Art/"+n+".png",cover:n===0
+        }))}
     };
     assert.ok(data[path],path);
     return new Response(JSON.stringify(data[path]));
@@ -41,23 +44,46 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   const w = await page("ru-RU");
   const q = selector => w.document.querySelector(selector);
   assert.equal(w.document.documentElement.lang,"ru");
+  assert.deepEqual(Array.from(w.document.querySelectorAll("#tabs a"),a=>a.id),["tab-files","tab-device"]);
   assert.equal(q("#view-title").textContent,"Файловый менеджер");
   assert.equal(q("#device-model").textContent,"PocketBook 740 Pro (PB740-2)");
   assert.equal(q("#library .device-name").textContent,"PocketBook 740 Pro");
   assert.equal(q("#device .device-name").textContent,"PocketBook 740 Pro");
   assert.equal(q("#storage-text").textContent,"Свободно 5,5 ГиБ из 14 ГиБ");
   assert.equal(q("#storage-example").hidden,true);
-  assert.equal(q("#storage-meter").value,5.5*2**30);
+  assert.equal(q("#storage-meter").value,8.5*2**30);
   assert.equal(q("#storage-meter").max,14*2**30);
+  assert.equal(q("#storage-used").textContent,"Занято 61%");
+  w.storage = {total:Math.round(13.7*2**30),free:Math.round(13.2*2**30)};
+  q("#refresh").click();
+  await tick();
+  assert.equal(q("#storage-text").textContent,"Свободно 13,2 ГиБ из 13,7 ГиБ");
+  assert.equal(q("#storage-meter").value,512*2**20);
+  assert.equal(q("#storage-used").textContent,"Занято 4%");
+  w.storage = {total:14*2**30,free:14*2**30};
+  q("#refresh").click();
+  await tick();
+  assert.equal(q("#storage-meter").value,0);
+  assert.equal(q("#storage-used").textContent,"Занято 0%");
+  w.storage.free--;
+  q("#refresh").click();
+  await tick();
+  assert.equal(q("#storage-used").textContent,"Занято <1%");
+  w.storage.free = 1;
+  q("#refresh").click();
+  await tick();
+  assert.equal(q("#storage-used").textContent,"Занято >99%");
   w.storage.free = 0;
   q("#refresh").click();
   await tick();
   assert.equal(q("#storage-text").textContent,"Свободно 0 Б из 14 ГиБ");
-  assert.equal(q("#storage-meter").value,0);
+  assert.equal(q("#storage-meter").value,14*2**30);
+  assert.equal(q("#storage-used").textContent,"Занято 100%");
   w.storage = null;
   q("#refresh").click();
   await tick();
   assert.equal(q("#storage-meter").hidden,true);
+  assert.equal(q("#storage-used").hidden,true);
   assert.equal(q("#storage-text").textContent,"Объём памяти недоступен");
   w.storage = {total:14*2**30,free:256*2**20};
   q("#refresh").click();
@@ -88,6 +114,8 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   q('[data-lang="en"]').click();
   assert.equal(q("#view-title").textContent,"File manager");
   assert.equal(q("#storage-text").textContent,"256 MiB free of 14 GiB");
+  assert.equal(q("#storage-used").textContent,"98% used");
+  assert.equal(q("#storage-used").hidden,false);
   assert.equal(q("#rows input").checked,true);
   assert.equal(q("#rows .fname").textContent,localName);
   assert.equal(direction.textContent,"Largest first");
@@ -132,13 +160,48 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   assert.equal(q("#dialog-title").textContent,"EPUB editor");
   assert.equal(q('input[name="author"]').value,"Автор");
   q("#close-dialog").click();
+  q("#rows .epub .row-buttons button").click();
+  const edit = Array.from(w.document.querySelectorAll("#dialog .menu button")).find(b=>b.textContent==="Edit EPUB");
+  assert.ok(edit);
+  edit.click();
+  await tick();
+  assert.equal(q("#dialog-title").textContent,"EPUB editor");
+  assert.equal(q('input[name="author"]').value,"Автор");
+  assert.match(q(".current-cover img").src,/key=id0/);
+  assert.equal(q(".current-cover span").textContent,"Current cover");
+  assert.equal(q(".chosen-cover").hidden,true);
+  assert.equal(w.document.querySelectorAll(".image-card").length,6);
+  const tile = '[data-key="id1"] ';
+  q(tile+".image-turns button:last-child").click();
+  q(tile+".pick-image").click();
+  assert.equal(q(".chosen-cover img").style.transform,"rotate(90deg)");
+  assert.match(q(".chosen-cover img").src,/key=id1/);
+  assert.match(q(".current-cover img").src,/key=id0/);
+  q(".chosen-cover button").click();
+  assert.equal(q(".chosen-cover").hidden,true);
+  q(tile+".pick-image").click();
+  q(".gallery-nav button:last-child").click();
+  assert.equal(w.document.querySelectorAll(".image-card").length,2);
+  q(".image-card .image-turns button:first-child").click();
+  q(".gallery-nav button:first-child").click();
+  assert.equal(q(tile+".pick-image").getAttribute("aria-pressed"),"true");
+  assert.equal(q(tile+".image-thumb img").style.transform,"rotate(90deg)");
+  q("#dialog button[type=submit]").click();
+  await tick();
+  assert.equal(w.lastEdit.get("coverKey"),"id1");
+  assert.deepEqual(JSON.parse(w.lastEdit.get("rotations")),{id1:90,id6:270});
+  assert.equal(w.lastEdit.has("cover"),false);
+  q("#close-dialog").click();
+  // Old editor bookmarks should still open the same folder in Files.
   w.location.hash = "#epub?path=/Books/Science";
   await w.test.navigate();
-  assert.equal(q("#view-icon use").getAttribute("href"),"/interface.svg#epub");
+  assert.equal(q("#view-icon use").getAttribute("href"),"/interface.svg#library");
+  assert.equal(q("#view-title").textContent,"File manager");
+  assert.equal(q("#crumbs").lastElementChild.textContent,"Science");
   q("#up").click();
   await w.test.navigate();
   assert.equal(q("#crumbs").lastElementChild.textContent,"Books");
-  assert.equal(q("#tab-epub").getAttribute("aria-current"),"page");
+  assert.equal(q("#tab-files").getAttribute("aria-current"),"page");
   q("#up").click();
   await w.test.navigate();
   assert.equal(q("#up").disabled,true);
@@ -150,7 +213,9 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   assert.equal(q("#storage-stats").hidden,false);
   assert.equal(q("#storage-text").textContent,"256 MiB free of 14 GiB");
   assert.match(q("#library-scan-status").textContent,/Refresh complete/);
-  const instructions = () => q("#dav-help p:not([hidden])").textContent;
+  const instructions = () => q("#dav-help > :not([hidden])").textContent;
+  assert.equal(q(".dav-body h3").textContent,"How to connect");
+  assert.equal(q("#dav-mac").children.length,3);
   assert.match(instructions(),/Finder/);
   assert.equal(q("#dav-url").textContent,"http://reader.test/dav/");
   q('[data-dav="windows"]').click();
@@ -183,11 +248,12 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     assert.equal(q("#search").value,"");
   };
   await goHome("#home img");
-  const editor = new Promise(resolve => w.addEventListener("hashchange",resolve,{once:true}));
+  const bookmark = new Promise(resolve => w.addEventListener("hashchange",resolve,{once:true}));
   w.location.hash = "#epub?path=/Books";
-  await editor;
+  await bookmark;
   await tick();
-  assert.equal(q("#tab-epub").getAttribute("aria-current"),"page");
+  assert.equal(q("#tab-files").getAttribute("aria-current"),"page");
+  assert.equal(q("#view-title").textContent,"Файловый менеджер");
   await goHome("#home b");
   q("#search").value = "missing";
   q("#search").dispatchEvent(new w.Event("input"));
@@ -200,7 +266,7 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     ["MacIntel","iPad","other"],["","","other"]
   ]) {
     const client = await page("en",null,platform,agent);
-    const active = client.document.querySelectorAll("#dav-help p:not([hidden])");
+    const active = client.document.querySelectorAll("#dav-help > :not([hidden])");
     assert.equal(active.length,1);
     assert.equal(active[0].id,"dav-"+expected);
     client.close();
@@ -212,6 +278,10 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   demo.document.querySelector('[data-lang="en"]').click();
   assert.equal(demo.document.querySelector("#device-model").textContent,"No reader connected");
   demo.close();
+  const codeOnly = await page("ru",null,"MacIntel","",{model:"PocketBook",modelCode:"PB740-2"});
+  assert.equal(codeOnly.document.querySelector("#library .device-name").textContent,"PocketBook PB740-2");
+  assert.equal(codeOnly.document.querySelector("#device-model").textContent,"PocketBook PB740-2");
+  codeOnly.close();
   const unknown = await page("ru",null,"Win32","",{});
   assert.equal(unknown.document.querySelector("#device-model").textContent,"Не определена");
   assert.equal(unknown.document.querySelector("#device .device-name").textContent,"PocketBook");

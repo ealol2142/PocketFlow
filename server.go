@@ -24,7 +24,7 @@ import (
 //go:embed web/index.html web/app.js web/i18n.js web/logo.svg web/desktop.svg web/interface.svg web/style.css web/pdf
 var website embed.FS
 
-const version = "1.0.0"
+const version = "1.1.0"
 
 var assetTypes = map[string]string{
 	"/desktop.svg":   "image/svg+xml",
@@ -93,7 +93,7 @@ func StartDevice() (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	reader := readReaderModel(os.Getenv("POCKETFLOW_DEVICE_FILE"))
+	reader := detectReaderModel(os.Getenv("POCKETFLOW_DEVICE_FILE"), os.DirFS("/"))
 	return start("/mnt/ext1", net.JoinHostPort(ip, "8787"), newLibraryScanner(), reader)
 }
 
@@ -309,6 +309,8 @@ func (s *shelf) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = s.coverChoices(w, r)
 	case "GET /api/cover-thumbnail":
 		e = s.coverThumbnail(w, r)
+	case "GET /api/epub/image":
+		e = s.previewImage(w, r)
 	case "GET /api/epub":
 		e = s.inspect(w, r)
 	case "POST /api/zip":

@@ -29,6 +29,8 @@ type Options struct {
 	Reflow                  bool
 	InkPad                  bool
 	Cover                   []byte
+	CoverKey                string
+	Rotations               map[string]int
 }
 
 const (
@@ -59,6 +61,22 @@ func Inspect(filename string) (Metadata, error) {
 		return Metadata{}, err
 	}
 	defer b.archive.Close()
+	return b.info(), nil
+}
+
+func InspectEditor(filename string) (Metadata, []Illustration, error) {
+	b, err := openBook(filename)
+	if err != nil {
+		return Metadata{}, nil, err
+	}
+	defer b.archive.Close()
+	if err = b.editable(); err != nil {
+		return Metadata{}, nil, err
+	}
+	return b.info(), b.illustrations(), nil
+}
+
+func (b *book) info() Metadata {
 	m := Metadata{Title: b.title.text(), Author: b.creatorNames(), Language: b.language.text(), Cover: b.cover != nil, Fixed: b.fixed}
 	for _, n := range b.metadata.children {
 		if n.named(dcNS, "identifier") {
@@ -68,7 +86,7 @@ func Inspect(filename string) (Metadata, error) {
 			}
 		}
 	}
-	return m, nil
+	return m
 }
 
 func (b *book) creatorNames() string {

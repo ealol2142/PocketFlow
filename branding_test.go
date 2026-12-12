@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 )
 
@@ -47,6 +48,11 @@ func TestReaderIdentity(t *testing.T) {
 	}
 	for _, tc := range []struct{ raw, version, name, code string }{
 		{"pb740-2", "U740-2.6.8.4521", "PocketBook 740 Pro", "PB740-2"},
+		{"Pocket740-2", "", "PocketBook 740 Pro", "PB740-2"},
+		{"PocketBook740-2", "", "PocketBook 740 Pro", "PB740-2"},
+		{"PocketBook InkPad 3 Pro(PB740-2)", "", "PocketBook 740 Pro", "PB740-2"},
+		{"PocketBook", "U740-2.6.8.4521 (2026-01-01)", "PocketBook 740 Pro", "PB740-2"},
+		{"PocketBook", "U740-2.6.8.4521oops", "", ""},
 		{"PocketBook InkPad 3 Pro (PB740-2)", "", "PocketBook 740 Pro", "PB740-2"},
 		{"740-2", "", "PocketBook 740 Pro", "PB740-2"},
 		{"PocketBook 740", "", "PocketBook 740", "PB740"},
@@ -67,6 +73,38 @@ func TestReaderIdentity(t *testing.T) {
 		reader := readReaderModel(file)
 		if reader.name != tc.name || reader.code != tc.code || reader.preview {
 			t.Errorf("%q %q got %+v", tc.raw, tc.version, reader)
+		}
+	}
+}
+
+func TestReaderModelFallback(t *testing.T) {
+	pro := readerModel{name: "PocketBook 740 Pro", code: "PB740-2"}
+	era := readerModel{name: "PocketBook 700", code: "PB700"}
+	for _, tc := range []struct {
+		launcher, config, version string
+		want                      readerModel
+	}{
+		{"", "brand=default\nmodel=Pocket740-2\n", "", pro},
+		{"ru\n", "\ufeffModel = \"PocketBook740-2\"\r\n", "", pro},
+		{"ru\nPocketBook\n\n", "serial=PB700\n", "ver=U740-2.6.8.4521", pro},
+		{"en\n\n\n", "model=unknown\n", "U740-2.6.8.4521\n", pro},
+		{"en\n\n\n", "", "ver=6.8.4521\nvariant=U740-2", pro},
+		{"ru\nPB700\n\n", "model=Pocket740-2", "ver=U740-2.6.8.4521", era},
+		{"en\nPocketBook Era\n\n", "model=Pocket700", "", readerModel{name: "PocketBook Era", code: "PB700"}},
+		{"en\n\n\n", "model=PocketBook user name\nserial=PB740-2", "ver=6.8.4521\ncomment=U740-2.6.8.4521", readerModel{}},
+	} {
+		file := filepath.Join(t.TempDir(), "reader-info")
+		if tc.launcher != "" {
+			if err := os.WriteFile(file, []byte(tc.launcher), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		system := fstest.MapFS{
+			"ebrmain/config/device.cfg": {Data: []byte(tc.config)},
+			"ebrmain/.version":          {Data: []byte(tc.version)},
+		}
+		if got := detectReaderModel(file, system); got != tc.want {
+			t.Errorf("launcher=%q config=%q version=%q got %+v, want %+v", tc.launcher, tc.config, tc.version, got, tc.want)
 		}
 	}
 }

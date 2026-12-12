@@ -7,7 +7,7 @@ trap 'rm -rf "$dir"' EXIT
 cc -Wall -Wextra -Werror -std=c11 -Icmd/device build/test-device.c cmd/device/device.c -o "$dir/device"
 cc -Wall -Wextra -Werror -std=c11 -Icmd/device build/test-session.c cmd/device/session.c -o "$dir/session"
 export POCKETFLOW_DEVICE_FILE="$dir/reader-info"
-for scenario in touch hardware offline modal retry cancel rotate noqr staleqr russian english missing other langchange nomodel invalidmodel; do
+for scenario in touch hardware offline modal retry cancel rotate rotate-en noqr staleqr russian english missing other langchange nomodel invalidmodel modelnewline; do
     "$dir/device" "$scenario"
 done
 # Darwin requires explicit permission to leave these weak SDK imports unresolved.
@@ -18,3 +18,4 @@ cc "$@" -Wall -Wextra -Werror -std=c11 -DWITHOUT_MODEL_API -Icmd/device build/te
 for scenario in ready error crash; do
     "$dir/session" "$scenario"
 done
+python3 build/test-launcher.py

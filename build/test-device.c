@@ -18,13 +18,16 @@ static int expect_ru = 1;
 char *GetDeviceModel(void) {
     if (!strcmp(scenario,"nomodel")) return NULL;
     if (!strcmp(scenario,"invalidmodel")) return "PB740-2\nPB700";
+    if (!strcmp(scenario,"modelnewline")) return "PB740-2\r\n";
     return "PB740-2";
 }
-char *GetSoftwareVersion(void) { return "U740-2.6.8.4521"; }
+char *GetSoftwareVersion(void) {
+    return !strcmp(scenario,"modelnewline") ? "U740-2.6.8.4521\n" : "U740-2.6.8.4521";
+}
 #endif
 const char *currentLang(void) {
     if (!strcmp(scenario, "missing")) return NULL;
-    if (!strcmp(scenario, "english")) return "en";
+    if (!strcmp(scenario, "english") || !strcmp(scenario, "rotate-en")) return "en";
     if (!strcmp(scenario, "other")) return "fr_FR";
     if (!strcmp(scenario, "russian")) return "RU-ru";
     if (!strcmp(scenario, "langchange") && !expect_ru) return "en_GB";
@@ -32,6 +35,7 @@ const char *currentLang(void) {
 }
 static int w = 1404, h = 1872, connected, open, started, stopped, closed;
 static int brand, ru_wifi, en_wifi, show_url, show_qr, show_error, exit_x, exit_y, action_x, action_y;
+static int qr_left, qr_top, qr_right, qr_bottom;
 static int network_result, network_calls;
 static iv_timer timer;
 static iv_event_handler dispatch;
@@ -85,6 +89,13 @@ int ScreenWidth(void) { return w; }
 int ScreenHeight(void) { return h; }
 void SetOrientation(int dir) { assert(dir == 1); w = 1872; h = 1404; }
 void FullUpdate(void) {
+    if (show_qr) {
+        assert(open && show_url);
+        assert(abs(qr_left + qr_right - w) <= 1);
+        assert(abs(qr_top + qr_bottom - h) <= 1);
+        assert(qr_right - qr_left == qr_bottom - qr_top);
+        assert(qr_top > action_y && qr_top > exit_y);
+    }
     if (capture_path && open && show_qr) {
         FILE *f = fopen(capture_path, "wb");
         assert(f);
@@ -95,13 +106,21 @@ void FullUpdate(void) {
 }
 void ClearScreen(void) {
     brand = ru_wifi = en_wifi = show_url = show_qr = show_error = 0;
+    qr_left = w;
+    qr_top = h;
+    qr_right = qr_bottom = 0;
     if (capture_path) memset(framebuffer, 255, sizeof(framebuffer));
 }
 void FillArea(int x, int y, int width, int height, int color) {
     assert(x >= 0 && y >= 0 && x + width <= w && y + height <= h);
     assert(color == BLACK || color == WHITE);
-    if (y >= h * 52 / 100 && y + height <= h * 90 / 100 && color == BLACK)
+    if (y >= h / 3 && y + height <= h * 9 / 10 && color == BLACK && height > 3) {
         ++show_qr;
+        if (x < qr_left) qr_left = x;
+        if (y < qr_top) qr_top = y;
+        if (x + width > qr_right) qr_right = x + width;
+        if (y + height > qr_bottom) qr_bottom = y + height;
+    }
     if (capture_path)
         for (int row = y; row < y + height; row++)
             memset(framebuffer + row * w + x, color == BLACK ? 0 : 255, width);
@@ -118,7 +137,10 @@ void CloseFont(iv_font *font) { free(font); }
 void SetFont(iv_font *font, int color) { assert(font && (color == BLACK || color == WHITE)); }
 char *DrawTextRect(int x, int y, int width, int height, const char *s, int flags) {
     assert(x >= 0 && y >= 0 && x + width <= w && y + height <= h && flags);
-    if (!strcmp(s, "PocketFlow")) brand = 1;
+    if (!strcmp(s, "PocketFlow")) {
+        assert(y >= h / 20);
+        brand = 1;
+    }
     if (!strcmp(s, "Доступ открыт")) ru_wifi = 1;
     if (!strcmp(s, "Sharing on")) en_wifi = 1;
     assert(!strstr(s, " / ") && !strstr(s, "\n"));
@@ -147,7 +169,8 @@ int NetConnect(const char *name) {
 }
 void CloseApp(void) { assert(!open); closed = 1; }
 void InkViewMain(iv_event_handler handler) {
-    expect_ru = strcmp(scenario,"english") && strcmp(scenario,"other") && strcmp(scenario,"missing");
+    expect_ru = strcmp(scenario,"english") && strcmp(scenario,"rotate-en") &&
+                strcmp(scenario,"other") && strcmp(scenario,"missing");
     dispatch = handler;
     connected = strcmp(scenario, "offline") && strcmp(scenario, "modal") && strcmp(scenario, "cancel");
     network_result = !strcmp(scenario, "offline") ? -37 : 0;
@@ -191,7 +214,7 @@ void InkViewMain(iv_event_handler handler) {
             assert(!open);
             handler(EVT_FOREGROUND, 0, 0);
             assert(!show_url && !show_qr && !timer);
-        } else if (!strcmp(scenario, "rotate")) {
+        } else if (!strcmp(scenario, "rotate") || !strcmp(scenario, "rotate-en")) {
             handler(EVT_ORIENTATION, 1, 0);
             assert(w > h && show_url && show_qr);
         }

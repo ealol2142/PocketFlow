@@ -91,11 +91,19 @@ func writeCard(w io.Writer, address string, code *qrcode.QRCode) error {
 	}
 	card := `<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="` + lang + `"><head><title>PocketFlow</title>
-<style type="text/css">body { text-align: center; margin: 0; } h1,p { margin: 0.25em 0; } img { width: 34%; height: auto; } .url { font-weight: bold; }</style></head><body>
+<style type="text/css">
+html, body { height: 100%; margin: 0; }
+body { display: table; width: 100%; text-align: center; }
+.card { display: table-cell; vertical-align: middle; padding: 5% 0; }
+h1, p { margin: 0.25em 0; text-align: center; }
+img { width: 34%; height: auto; }
+.url { font-weight: bold; }
+@media (orientation: landscape) { img { width: 23%; } .card { padding: 1% 0; } }
+</style></head><body><div class="card">
 <h1>PocketFlow</h1><p class="url">` + url + `</p>
 <p><img src="qr.png" alt="PocketFlow QR"/></p>
 <p>` + hint + `</p>
-<p>` + note + `</p></body></html>`
+<p>` + note + `</p></div></body></html>`
 	for _, file := range []struct{ name, data string }{
 		{"META-INF/container.xml", `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`},
 		{"content.opf", `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">` + url + `</dc:identifier><dc:title>PocketFlow Wi-Fi</dc:title><dc:language>` + lang + `</dc:language></metadata><manifest><item id="card" href="card.xhtml" media-type="application/xhtml+xml"/><item id="qr" href="qr.png" media-type="image/png"/><item id="toc" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="toc"><itemref idref="card"/></spine></package>`},

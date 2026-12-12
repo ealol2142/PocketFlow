@@ -64,8 +64,13 @@ static void draw_mark(int left, int top, int size) {
 }
 
 static void write_device_field(FILE *file, const char *value) {
-    if (!value || strnlen(value, 97) > 96 || strpbrk(value, "\r\n")) value = "";
-    fprintf(file, "%s\n", value);
+    size_t n = value ? strnlen(value, 97) : 0;
+    if (n > 96) n = 0;
+    while (n && (value[n-1] == '\r' || value[n-1] == '\n')) n--;
+    if (n && !memchr(value, '\r', n) && !memchr(value, '\n', n)) {
+        fwrite(value, 1, n, file);
+    }
+    fputc('\n', file);
 }
 
 static void sync_device_info(void) {
@@ -140,6 +145,12 @@ static void draw_qr(struct rect area) {
     }
 }
 
+/* Row coordinates are percentages of the centered panel, in either orientation. */
+static struct rect band(struct rect panel, int start, int end) {
+    int offset = panel.h * start / 100;
+    return (struct rect){panel.x, panel.y + offset, panel.w, panel.h * end / 100 - offset};
+}
+
 static void paint(void) {
     if (!visible || exiting) return;
     int w = ScreenWidth(), h = ScreenHeight();
@@ -154,53 +165,62 @@ static void paint(void) {
         font_unit = unit;
     }
     int margin = w / 21, gap = w / 55, width = w - 2 * margin;
-    action = (struct rect){margin, h * 35 / 100, (width - gap) * 3 / 5, h * 10 / 100};
+    int inset = h / (w > h ? 20 : 10);
+    struct rect panel = {margin, inset, width, h - 2 * inset};
+    struct rect header = band(panel, 0, 10);
+    action = band(panel, 12, 25);
+    action.w = (width - gap) * 3 / 5;
     exit_button = (struct rect){action.x + action.w + gap, action.y,
                                 width - action.w - gap, action.h};
     ClearScreen();
-    int height = h * 10 / 100, logo = min(unit / 13, height - 6);
-    draw_mark(margin, (height - logo) / 2, logo);
+    int logo = min(unit / 13, header.h - 6);
+    draw_mark(margin, header.y + (header.h - logo) / 2, logo);
     int title_x = margin + logo + unit / 120;
-    label(headline, BLACK, (struct rect){title_x, 0, w/2-title_x, height}, "PocketFlow", ALIGN_LEFT);
+    label(headline, BLACK, (struct rect){title_x, header.y, w/2-title_x, header.h}, "PocketFlow", ALIGN_LEFT);
     const char *status = mode == SHARING ? ui_text("Доступ открыт", "Sharing on") :
                          mode == CONNECTING ? ui_text("Подключение…", "Connecting…") :
                                               ui_text("Доступ закрыт", "Sharing off");
-    label(body, BLACK, (struct rect){w - margin - width / 3, 0, width / 3, height},
+    label(body, BLACK, (struct rect){w - margin - width / 3, header.y, width / 3, header.h},
           status, ALIGN_CENTER);
-    FillArea(margin, height, width, 3, BLACK);
-    if (mode == SHARING) {
-        label(body, BLACK, (struct rect){margin, h * 13 / 100, width, h * 5 / 100},
+    FillArea(margin, header.y + header.h, width, 3, BLACK);
+    draw_button(action, 1, mode == SHARING ? ui_text("Остановить", "Stop") :
+                          mode == CONNECTING ? ui_text("Отменить", "Cancel") : ui_text("Запустить", "Start"));
+    draw_button(exit_button, 0, ui_text("Выход", "Exit"));
+
+    if (mode == SHARING && qr_side) {
+        label(body, BLACK, band(panel, 26, 30),
+              ui_text("Отсканируйте QR-код или откройте адрес в браузере.",
+                      "Scan the QR code or open the address in your browser."), ALIGN_CENTER);
+        int radius = panel.h / 5;
+        draw_qr((struct rect){margin, h / 2 - radius, width, 2 * radius + h % 2});
+        label(headline, BLACK, band(panel, 70, 79), url, ALIGN_CENTER);
+    } else if (mode == SHARING) {
+        label(body, BLACK, band(panel, 38, 45),
               ui_text("Откройте в браузере", "Open in your browser"), ALIGN_CENTER);
-        label(headline, BLACK, (struct rect){margin, h * 18 / 100, width, h * 8 / 100},
-              url, ALIGN_CENTER);
-        label(body, BLACK, (struct rect){margin, h * 26 / 100, width, h * 6 / 100},
-              ui_text("Оба устройства должны быть в одной сети Wi-Fi.",
-                      "Connect both devices to the same Wi-Fi network."), ALIGN_CENTER);
+        label(headline, BLACK, band(panel, 45, 55), url, ALIGN_CENTER);
     } else {
-        label(value, BLACK, (struct rect){margin, h * 13 / 100, width, h * 8 / 100},
+        label(value, BLACK, band(panel, 38, 47),
               mode == CONNECTING ? ui_text("Подключение к Wi-Fi…", "Connecting to Wi-Fi…") :
                                    ui_text("Передача остановлена", "Sharing stopped"), ALIGN_CENTER);
         const char *detail = start_error ? start_error : notice;
         if (!detail && mode == STOPPED)
             detail = ui_text("Нажмите «Запустить», чтобы возобновить доступ.",
                              "Tap Start to share files again.");
-        label(body, BLACK, (struct rect){margin, h * 21 / 100, width, h * 12 / 100},
-              detail, ALIGN_CENTER);
+        label(body, BLACK, band(panel, 47, 63), detail, ALIGN_CENTER);
     }
-    draw_button(action, 1, mode == SHARING ? ui_text("Остановить", "Stop") :
-                          mode == CONNECTING ? ui_text("Отменить", "Cancel") : ui_text("Запустить", "Start"));
-    draw_button(exit_button, 0, ui_text("Выход", "Exit"));
-    if (mode == SHARING && qr_side) {
-        label(body, BLACK, (struct rect){margin, h * 49 / 100, width, h * 5 / 100},
-              ui_text("Или отсканируйте QR-код", "Or scan the QR code"), ALIGN_CENTER);
-        draw_qr((struct rect){margin, h * 54 / 100, width, h * 36 / 100});
-    } else {
-        label(body, BLACK, (struct rect){margin, h * 55 / 100, width, h * 12 / 100},
+    if (mode == SHARING) {
+        label(body, BLACK, qr_side ? band(panel, 79, 86) : band(panel, 55, 63),
+              ui_text("Оба устройства должны быть в одной сети Wi-Fi.",
+                      "Connect both devices to the same Wi-Fi network."), ALIGN_CENTER);
+    }
+    if (mode != SHARING || !qr_side) {
+        label(body, BLACK, band(panel, 72, 86),
               ui_text("Назад — выход. Вперёд — запуск или остановка.",
                       "Press Back to exit or Next to toggle sharing."), ALIGN_CENTER);
     }
-    FillArea(margin, h * 90 / 100, width, 2, BLACK);
-    label(body, BLACK, (struct rect){margin, h * 90 / 100, width, h * 9 / 100},
+    struct rect footer = band(panel, 89, 100);
+    FillArea(margin, footer.y, width, 2, BLACK);
+    label(body, BLACK, footer,
           ui_text("Доступ без пароля. Используйте доверенную сеть.",
                   "No password required. Use a trusted network."), ALIGN_CENTER);
     FullUpdate();

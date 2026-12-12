@@ -257,8 +257,9 @@ func (p *plan) cover(data []byte) error {
 		if b.guideCover() != nil {
 			return errors.New("could not identify the artwork in this book's cover page")
 		}
-		id = p.uniqueID("pocketflow-cover")
-		name := p.uniqueName("pocketflow-cover", ext)
+		id = p.uniqueID("cover")
+		name := p.uniqueName("cover", ext)
+		p.frontCover = name
 		p.files[name] = data
 		prop := ""
 		if b.version3 {
@@ -266,23 +267,26 @@ func (p *plan) cover(data []byte) error {
 		}
 		p.manifestItem(id, name, "image/"+typ, prop)
 		// Install a front page as well as the library thumbnail.
-		page := p.uniqueName("pocketflow-cover", ".xhtml")
-		pageID := p.uniqueID("pocketflow-cover-page")
+		page := p.uniqueName("cover", ".xhtml")
+		pageID := p.uniqueID("cover-page")
 		viewport := ""
 		if b.fixed {
 			viewport = fmt.Sprintf(`<meta name="viewport" content="width=%d, height=%d"/>`, img.Bounds().Dx(), img.Bounds().Dy())
 		}
-		p.files[page] = []byte(`<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Cover</title>` + viewport + `<style type="text/css">` + coverCSS + `</style></head><body><div><img src="` + hrefBetween(page, name) + `" alt="Cover"/></div></body></html>`)
+		body := "<body>"
+		if b.version3 {
+			body = `<body xmlns:epub="http://www.idpf.org/2007/ops" epub:type="cover">`
+		}
+		p.files[page] = []byte(`<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Cover</title>` + viewport + `<style type="text/css">` + coverCSS + `</style></head>` + body + `<div><img src="` + hrefBetween(page, name) + `" alt="Cover"/></div></body></html>`)
 		p.manifestItem(pageID, page, "application/xhtml+xml", "")
 		p.changes.inside(b.spine, "<"+b.spine.childTag("itemref")+` idref="`+pageID+`"/>`, false, true)
-		if !b.version3 {
-			if b.guide == nil {
-				tag := b.root.childTag("guide")
-				ref := b.root.childTag("reference")
-				p.additions[b.root] += "<" + tag + "><" + ref + ` type="cover" title="Cover" href="` + hrefBetween(b.packagePath, page) + `"/></` + tag + ">"
-			} else {
-				p.additions[b.guide] += "<" + b.guide.childTag("reference") + ` type="cover" title="Cover" href="` + hrefBetween(b.packagePath, page) + `"/>`
-			}
+		// Include the legacy guide for readers using the EPUB 2 cover locator.
+		if b.guide == nil {
+			tag := b.root.childTag("guide")
+			ref := b.root.childTag("reference")
+			p.additions[b.root] += "<" + tag + "><" + ref + ` type="cover" title="Cover" href="` + hrefBetween(b.packagePath, page) + `"/></` + tag + ">"
+		} else {
+			p.additions[b.guide] += "<" + b.guide.childTag("reference") + ` type="cover" title="Cover" href="` + hrefBetween(b.packagePath, page) + `"/>`
 		}
 	}
 	if b.coverMeta == nil {

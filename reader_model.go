@@ -1,6 +1,9 @@
 package pocketflow
 
 import (
+	"bufio"
+	"io"
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -13,8 +16,8 @@ type readerModel struct {
 
 // InkView may return a code, a display name, or both, e.g. PocketBook 615 (PB615).
 var (
-	modelNumber   = regexp.MustCompile(`(?i)^(?:PocketBook +)?(?:PB)?([0-9]{3,4}(?:[A-Z][A-Z0-9]{0,2})?(?:-[0-9]{1,2})?)$`)
-	firmwareModel = regexp.MustCompile(`(?i)^U([0-9]{3,4}(?:[A-Z][A-Z0-9]{0,2})?(?:-[0-9]{1,2})?)[.][0-9]+[.][0-9]+[.][0-9]+$`)
+	modelNumber   = regexp.MustCompile(`(?i)^(?:Pocket(?:Book)?[ \t]*)?(?:PB)?([0-9]{3,4}(?:[A-Z][A-Z0-9]{0,2})?(?:-[0-9]{1,2})?)$`)
+	firmwareModel = regexp.MustCompile(`(?i)^U([0-9]{3,4}(?:[A-Z][A-Z0-9]{0,2})?(?:-[0-9]{1,2})?)[.][0-9]+[.][0-9]+[.][0-9]+(?:$|[ \t])`)
 	modelName     = regexp.MustCompile(`(?i)^PocketBook +[A-Z0-9][A-Z0-9 +()._-]{0,63}$`)
 )
 
@@ -35,8 +38,8 @@ func readReaderModel(path string) readerModel {
 	}
 	firmware, _, _ := strings.Cut(rest, "\n")
 	model = strings.TrimSpace(model)
-	if i := strings.LastIndex(model, " ("); i >= 0 && strings.HasSuffix(model, ")") {
-		if match := modelNumber.FindStringSubmatch(model[i+2 : len(model)-1]); match != nil {
+	if i := strings.LastIndex(model, "("); i >= 0 && strings.HasSuffix(model, ")") {
+		if match := modelNumber.FindStringSubmatch(strings.TrimSpace(model[i+1 : len(model)-1])); match != nil {
 			return numberedReader(match[1])
 		}
 	}
@@ -51,6 +54,57 @@ func readReaderModel(path string) readerModel {
 		r.name = model
 	}
 	return r
+}
+
+// Some firmware builds omit the InkView model APIs. Only use the fixed system
+// files on the reader, and never send raw configuration values to the browser.
+func detectReaderModel(path string, system fs.FS) readerModel {
+	r := readReaderModel(path)
+	if r.code != "" {
+		return r
+	}
+	for _, name := range []string{"var/run/device.cfg", "ebrmain/config/device.cfg", "ebrmain/.version"} {
+		file, err := system.Open(name)
+		if err != nil {
+			continue
+		}
+		number := systemModelNumber(file)
+		file.Close()
+		if number != "" {
+			detected := numberedReader(number)
+			if r.name != "" {
+				detected.name = r.name
+			}
+			return detected
+		}
+	}
+	return r
+}
+
+func systemModelNumber(file io.Reader) string {
+	scanner := bufio.NewScanner(io.LimitReader(file, 32<<10))
+	for scanner.Scan() {
+		line := strings.TrimSpace(strings.TrimPrefix(scanner.Text(), "\ufeff"))
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			if match := firmwareModel.FindStringSubmatch(line); match != nil {
+				return match[1]
+			}
+			continue
+		}
+		value = strings.Trim(strings.TrimSpace(value), "\"'")
+		switch strings.ToLower(strings.TrimSpace(key)) {
+		case "model", "variant":
+			if match := modelNumber.FindStringSubmatch(strings.TrimPrefix(value, "U")); match != nil {
+				return match[1]
+			}
+		case "ver", "version":
+			if match := firmwareModel.FindStringSubmatch(value); match != nil {
+				return match[1]
+			}
+		}
+	}
+	return ""
 }
 
 func numberedReader(number string) readerModel {

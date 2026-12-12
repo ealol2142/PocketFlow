@@ -33,6 +33,9 @@ func choiceFields(parts *multipart.Reader, allowed ...string) (map[string][]byte
 	for _, key := range allowed {
 		limits[key] = 8192
 	}
+	if _, ok := limits["rotations"]; ok {
+		limits["rotations"] = 320 << 10
+	}
 	if _, ok := limits["cover"]; ok {
 		limits["cover"] = maxCoverBytes
 	}
@@ -98,7 +101,7 @@ func (c *bookChoices) applyMetadata(m epub.Metadata) epub.Metadata {
 
 func (c *bookChoices) changesContent() bool {
 	o := c.edits
-	return o.Title != "" || o.Author != "" || o.Language != "" || o.Reflow || len(o.Cover) > 0
+	return o.Title != "" || o.Author != "" || o.Language != "" || o.Reflow || len(o.Cover) > 0 || o.CoverKey != "" || len(o.Rotations) > 0
 }
 
 func (s *shelf) prepare(w http.ResponseWriter, r *http.Request) error {

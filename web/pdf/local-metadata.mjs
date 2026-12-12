@@ -78,8 +78,48 @@ export function normalizeISBN(raw) {
 const isbn = values => values.map(normalizeISBN).find(Boolean) || "";
 function fb2Meta(bytes) {
   const doc = xml(bytes, true), info = elements(doc, "title-info")[0];
-  return {title:value(info, "book-title"), language:value(info, "lang"), isbn:isbn([value(doc, "isbn")]),
+  let cover;
+  const img=elements(elements(info,"coverpage")[0],"image")[0];
+  const ref=img?.getAttributeNS("http://www.w3.org/1999/xlink","href") || img?.getAttribute("href");
+  if (ref?.startsWith("#")) {
+    try {
+      const binary=elements(xml(bytes),"binary").find(n=>n.getAttribute("id")===ref.slice(1));
+      const type=binary?.getAttribute("content-type");
+      if (/^image\/(jpeg|png|gif|webp)$/i.test(type)) {
+        const raw=atob(binary.textContent);
+        if (raw.length<=8*MiB) {
+          const data=new Uint8Array(raw.length);
+          for (let i=0;i<raw.length;i++) data[i]=raw.charCodeAt(i);
+          cover=new Blob([data],{type});
+        }
+      }
+    } catch (_) { /* Keep the metadata preview available for incomplete FB2 files. */ }
+  }
+  return {cover,title:value(info, "book-title"), language:value(info, "lang"), isbn:isbn([value(doc, "isbn")]),
     author:elements(info,"author").map(a => ["first-name","middle-name","last-name"].map(k => value(a,k)).filter(Boolean).join(" ") || value(a,"nickname")).filter(Boolean).join("; ")};
+}
+// Resolve only embedded ZIP entries. Never fetch URLs from book metadata.
+async function epubCover(zip, doc, metas, opf) {
+  const items = elements(doc,"item");
+  const id = metas.find(n => n.getAttribute("name")==="cover")?.getAttribute("content");
+  const marked = items.find(n => (n.getAttribute("properties")||"").split(/\s+/).includes("cover-image"));
+  const item = marked || (id && items.find(n=>n.getAttribute("id")===id)) ||
+    elements(doc,"reference").find(n=>n.getAttribute("type")==="cover");
+  if (!item) return;
+  function member(base,href) {
+    if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(href)) throw invalid();
+    const parent = base.split("/").map(encodeURIComponent).join("/");
+    return decodeURIComponent(new URL(href,"https://epub.invalid/"+parent).pathname.slice(1));
+  }
+  let name = member(opf,item.getAttribute("href"));
+  if (/\.x?html?$/i.test(name) || item.getAttribute("media-type")==="application/xhtml+xml") {
+    const page = xml(await zip.read(name,2*MiB));
+    const src = elements(page,"img")[0]?.getAttribute("src") || elements(page,"image")[0]?.getAttribute("xlink:href") || elements(page,"image")[0]?.getAttribute("href");
+    name=member(name,src);
+  }
+  const ext=name.split(".").pop().toLowerCase();
+  const type=({jpg:"jpeg",jpeg:"jpeg",png:"png",gif:"gif",webp:"webp",avif:"avif"})[ext];
+  if (typeof type==="string") return new Blob([await zip.read(name,8*MiB)],{type:"image/"+type});
 }
 async function epubMeta(zip) {
   const container = xml(await zip.read("META-INF/container.xml", 256 * 1024));
@@ -99,7 +139,8 @@ async function epubMeta(zip) {
       fixed = elements(options, "option").some(n => n.getAttribute("name") === "fixed-layout" && n.textContent.trim().toLowerCase() === "true");
     }
   }
-  return {title:title?.textContent.trim(), author:elements(metadata,"creator").map(n => n.textContent.trim()).filter(Boolean).join("; "),
+  const cover=await epubCover(zip,doc,metas,root.getAttribute("full-path")).catch(()=>undefined);
+  return {cover,title:title?.textContent.trim(), author:elements(metadata,"creator").map(n => n.textContent.trim()).filter(Boolean).join("; "),
     language:value(metadata,"language"), isbn:isbn(elements(metadata,"identifier").map(n => n.textContent)), fixed};
 }
 async function pdfMeta(file) {

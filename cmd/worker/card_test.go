@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/xml"
 	"image/png"
 	"io"
 	"os"
@@ -62,7 +63,23 @@ func checkCard(t *testing.T, lang string) {
 		}
 		return b
 	}
-	if !bytes.Contains(part("card.xhtml"), []byte(address)) || !bytes.Contains(part("card.xhtml"), []byte(`src="qr.png"`)) {
+	page := part("card.xhtml")
+	var layout struct {
+		Style string `xml:"head>style"`
+		Card  struct {
+			Class string `xml:"class,attr"`
+			Image struct {
+				Src string `xml:"src,attr"`
+			} `xml:"p>img"`
+		} `xml:"body>div"`
+	}
+	if err := xml.Unmarshal(page, &layout); err != nil {
+		t.Fatal(err)
+	}
+	if layout.Card.Class != "card" || !strings.Contains(layout.Style, "vertical-align: middle") {
+		t.Fatal("recovery page must center the connection card")
+	}
+	if !bytes.Contains(page, []byte(address)) || layout.Card.Image.Src != "qr.png" {
 		t.Fatal("missing human-readable URL or QR image")
 	}
 	want, avoid := "Остановить сервер", "Stop server"

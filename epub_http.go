@@ -1,6 +1,7 @@
 package pocketflow
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"path"
@@ -30,29 +31,58 @@ func (s *shelf) inspect(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	m, e := epub.Inspect(s.diskPath(p))
+	m, images, e := epub.InspectEditor(s.diskPath(p))
 	if e != nil {
 		return displayEPUBError(e)
 	}
 	sendJSON(w, 200, struct {
 		epub.Metadata
-		SuggestedName string `json:"suggestedName"`
-	}{m, suggestedBookName(path.Base(p), m)})
+		Images        []epub.Illustration `json:"images"`
+		SuggestedName string              `json:"suggestedName"`
+	}{m, images, suggestedBookName(path.Base(p), m)})
 	return nil
 }
+func (s *shelf) previewImage(w http.ResponseWriter, r *http.Request) error {
+	q := r.URL.Query()
+	p, err := s.bookFile(q.Get("path"))
+	if err != nil {
+		return err
+	}
+	err = epub.PreviewImage(s.diskPath(p), q.Get("key"), func(mime string, src io.Reader) error {
+		w.Header().Set("Content-Type", mime)
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		if _, err := io.Copy(w, src); err != nil {
+			panic(http.ErrAbortHandler)
+		}
+		return nil
+	})
+	if err != nil {
+		return displayEPUBError(err)
+	}
+	return nil
+}
+
 func (s *shelf) adapt(w http.ResponseWriter, r *http.Request) error {
-	r.Body = http.MaxBytesReader(w, r.Body, maxCoverBytes+(128<<10))
+	r.Body = http.MaxBytesReader(w, r.Body, maxCoverBytes+(512<<10))
 	mr, err := r.MultipartReader()
 	if err != nil {
 		return bad("Ожидалась форма EPUB")
 	}
-	fields, err := choiceFields(mr, "path", "name", "title", "author", "language", "reflow", "cover", "coverId")
+	fields, err := choiceFields(mr, "path", "name", "title", "author", "language", "reflow", "cover", "coverId", "coverKey", "rotations")
 	if err != nil {
 		return err
 	}
 	choices, err := choicesFrom(fields)
 	if err != nil {
 		return err
+	}
+	choices.edits.CoverKey = string(fields["coverKey"])
+	if choices.edits.CoverKey != "" && (choices.coverID != "" || len(choices.edits.Cover) > 0) {
+		return bad("Выберите одну обложку для книги")
+	}
+	if data, ok := fields["rotations"]; ok && json.Unmarshal(data, &choices.edits.Rotations) != nil {
+		return bad("Некорректные параметры книги")
 	}
 	src, err := s.bookFile(string(fields["path"]))
 	if err != nil {
@@ -135,6 +165,10 @@ func (s *shelf) adapt(w http.ResponseWriter, r *http.Request) error {
 func displayEPUBError(err error) error {
 	m := err.Error()
 	switch {
+	case m == "invalid EPUB image selection":
+		return bad("Изображение не найдено. Откройте книгу заново.")
+	case m == "unsupported EPUB image rotation":
+		return bad("Для поворота выберите JPEG, PNG или GIF до 8 МиБ и 8 мегапикселей.")
 	case strings.Contains(m, "rights-managed") || strings.Contains(m, "DRM-encrypted"):
 		return bad("У книги есть защита DRM. Редактирование недоступно")
 	case strings.Contains(m, "signed EPUB"):

@@ -185,6 +185,31 @@ func TestCoverChoiceCarriesOnlyIntoItsBook(t *testing.T) {
 	if len(requested) != 1 || <-requested != "/b/id/22-L.jpg" {
 		t.Fatal("expected only the selected image")
 	}
+	var editor struct{ Images []epub.Illustration }
+	params := "?path=" + url.QueryEscape(selected)
+	info := c.req("GET", "/api/epub"+params, nil, nil, 200)
+	if err := json.Unmarshal(info, &editor); err != nil || len(editor.Images) != 1 || !editor.Images[0].Cover {
+		t.Fatal(string(info), err)
+	}
+	key := editor.Images[0].Key
+	img := c.req("GET", "/api/epub/image"+params+"&key="+key, nil, nil, 200)
+	if !bytes.Equal(img, secondImage) {
+		t.Fatal("incorrect preview")
+	}
+	c.req("GET", "/api/epub/image"+params+"&key=../content.opf", nil, nil, 400)
+	for degrees, status := range map[string]int{"90": 201, "75": 400} {
+		var form bytes.Buffer
+		fields := multipart.NewWriter(&form)
+		for k, v := range map[string]string{"path": selected, "rotations": `{"` + key + `":` + degrees + `}`, "name": "turn" + degrees + ".epub"} {
+			if err := fields.WriteField(k, v); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := fields.Close(); err != nil {
+			t.Fatal(err)
+		}
+		c.req("POST", "/api/epub", &form, map[string]string{"Content-Type": fields.FormDataContentType()}, status)
+	}
 	var raw bytes.Buffer
 	mw := multipart.NewWriter(&raw)
 	for k, v := range map[string]string{"path": selected, "name": "Новая копия.epub"} {

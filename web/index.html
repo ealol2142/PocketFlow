@@ -15,7 +15,8 @@
   <header class="masthead"><div class="mast-inner">
     <a id="home" class="brand" href="#files?path=%2F" aria-label="PocketFlow — на главную" title="На главную"><img class="brand-mark" src="/logo.svg" alt="" width="44" height="44"><span>Pocket<b>Flow</b></span></a>
     <nav aria-label="Разделы" id="tabs" hidden>
-      <a id="tab-files" href="#files"><span data-icon="folder"></span>Файлы</a><a id="tab-epub" href="#epub"><span data-icon="edit"></span>Редактор EPUB</a><a id="tab-device" href="#device"><span data-icon="device"></span>Устройство</a>
+      <a id="tab-files" href="#files"><span data-icon="folder"></span>Файлы</a>
+      <a id="tab-device" href="#device"><span data-icon="device"></span>Устройство</a>
     </nav>
     <div id="language" role="group" aria-label="Язык интерфейса">
       <button type="button" lang="ru" data-lang="ru" aria-label="Русский" title="Русский">RU</button>
@@ -118,10 +119,23 @@
               <button type="button" id="copy-dav" class="mini">Скопировать</button>
             </div>
           </div>
+          <h3>Как подключиться</h3>
           <div id="dav-help" aria-live="polite">
-            <p id="dav-mac" hidden>В Finder нажмите ⌘K, вставьте адрес и нажмите «Подключиться». Если появится запрос, выберите «Гость».</p>
-            <p id="dav-windows" hidden>В Проводнике щёлкните правой кнопкой мыши по пункту «Этот компьютер» и выберите «Подключить сетевой диск». Вставьте адрес в поле «Папка» и нажмите «Готово».</p>
-            <p id="dav-linux" hidden>В приложении «Файлы» GNOME откройте «Другие места». Вставьте адрес в поле «Подключиться к серверу» и нажмите «Подключиться».</p>
+            <ol id="dav-mac" hidden>
+              <li>В Finder нажмите ⌘K.</li>
+              <li>Вставьте адрес WebDAV и нажмите «Подключиться».</li>
+              <li>Если Finder предложит способ подключения, выберите «Гость».</li>
+            </ol>
+            <ol id="dav-windows" hidden>
+              <li>В Проводнике щёлкните правой кнопкой мыши по пункту «Этот компьютер».</li>
+              <li>Выберите «Подключить сетевой диск».</li>
+              <li>Вставьте адрес WebDAV в поле «Папка» и нажмите «Готово».</li>
+            </ol>
+            <ol id="dav-linux" hidden>
+              <li>В приложении «Файлы» GNOME откройте «Другие места».</li>
+              <li>Вставьте адрес WebDAV в поле «Подключиться к серверу».</li>
+              <li>Нажмите «Подключиться».</li>
+            </ol>
             <p id="dav-other">Выберите систему компьютера, чтобы увидеть инструкцию.</p>
           </div>
         </div>
@@ -135,6 +149,7 @@
       <span data-icon="drive"></span>
       <span id="storage-text" role="status"></span>
       <meter id="storage-meter" min="0" aria-hidden="true" hidden></meter>
+      <span id="storage-used" hidden></span>
       <span id="storage-example" hidden>Демо</span>
     </span>
     <span id="version">PocketFlow</span>

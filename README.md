@@ -48,15 +48,16 @@ You can also copy `PocketFlow.app` into `applications/` over USB. Run only one v
 ## Connect
 
 - Open the URL on the reader in a browser or scan its QR code. Select **EN** or **RU** in the header.
-- **Device** shows the model reported by InkView. When the model code is missing, PocketFlow checks the firmware version for a recognizable model prefix. Local previews show that no reader is connected. Model detection does not use the serial number.
-- Select the PocketFlow logo to open the root of **Files** and clear the current search. The footer shows free and total space on the reader’s internal storage, even when the file list is filtered.
+- **Device** shows the model reported by InkView. If the code is missing, PocketFlow checks the firmware version and the reader’s system configuration for a model code. Local previews show that no reader is connected. Model detection does not use the serial number.
+- Select the PocketFlow logo to open the root of **Files** and clear the current search. The footer shows free and total space on the reader’s internal storage. The blue bar shows the percentage used.
 - The path shows the current folder in plain text. Click an underlined folder name to return to it, or use the up arrow to go up one level.
 - In **Files**, open a folder and use **Upload** or drop books onto the page. Use the download arrow to copy a book back. Select multiple items to download a ZIP, move or delete them. Only empty folders can be deleted.
+- Click an EPUB filename or choose **… → Edit EPUB** to edit a copy.
 - To use WebDAV, open **Device**. Check the selected operating system, then copy the address and follow the steps for Finder, File Explorer or GNOME Files. Switching to Linux changes the address to the format used by GNOME Files. If Windows WebClient is unavailable, use the **Files** tab in PocketFlow.
 - If the library lists a filename instead of the title and author, choose **Device → Refresh library** and reopen the library on the reader.
 - Tap **Stop** on the reader or **Device → Stop server** in the browser. The reader’s Next key toggles sharing and Back exits the app.
 
-If the native screen fails, PocketFlow tries to open a temporary EPUB with a QR code and instructions in the last detected language (English if the screen failed before identifying the language). A text file provides the address if the card cannot open. Recovery sharing ends after 15 minutes or when stopped in the browser.
+If the native screen fails, PocketFlow tries to open a temporary EPUB with a QR code and instructions in the last detected language (English if the screen failed before identifying the language). If the QR page cannot open, PocketFlow tries a text view. Both stay in the private temporary directory, outside the book library. Recovery sharing ends after 15 minutes or when stopped in the browser.
 
 ## Prepare a book
 
@@ -71,7 +72,11 @@ By default, uploads keep the original file and filename. Enable **Adapt book** s
 
 **Layout** uses a serif font, 3% side margins and 1.35 line spacing. The InkPad profile also wraps long code lines and fits tables and images to the page. Fixed-layout pages keep their original positioning.
 
-**Covers** stay unchanged unless you select a JPEG or PNG or search Apple Books or Open Library. Searches send the query to the selected catalog. Select a result before saving.
+**Images and covers** · In **Files**, open an EPUB and scroll to **Cover**. Compare the existing cover with your selection. Browse embedded image files six at a time, enlarge an image, rotate it in 90° steps or select **Set as cover**. Select **Save copy** to keep the original book untouched.
+
+Rotation inside the book supports JPEG, PNG and static GIF up to 8 MiB and 8 megapixels per image. For other browser-readable images, rotation applies to the new cover only. Inline drawings inside chapter markup do not appear as separate files in the gallery.
+
+You can also upload a JPEG or PNG or search Apple Books or Open Library. Searches send the query to the selected catalog. Select a result before saving.
 
 **PDF conversion** runs on the computer or phone. Text recognition can take several minutes and may introduce errors. Tables and diagrams may include page snapshots. If the EPUB grows by more than 50% and 512 KiB, you can send either file or skip it. Password-protected PDFs can be transferred unchanged.
 

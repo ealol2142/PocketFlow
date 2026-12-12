@@ -38,9 +38,14 @@ def package(source, tag, output):
     install = readme.split("## Install\n", 1)[1].split("## Connect\n", 1)[0].strip()
     install = install.replace("/releases/latest/download/", f"/releases/download/{tag}/")
     install = install.replace("/downloads/PocketFlow.app", f"/downloads/{tag}/PocketFlow.app")
+    changelog = source / "docs" / "releases" / f"{tag}.md"
+    changes = changelog.read_text().strip() if changelog.is_file() else (
+        "Browse and transfer books over Wi-Fi, edit EPUB metadata and covers, "
+        "and convert documents to EPUB with optional English and Russian OCR."
+    )
     notes = f"""PocketFlow {tag} for **PocketBook InkPad 3 Pro (PB740-2, B288)**. Target firmware 6.8.4521.
 
-Browse and transfer books over Wi-Fi, edit EPUB metadata and covers, and convert documents to EPUB with optional English and Russian OCR.
+{changes}
 
 Use a trusted network. Anyone who can reach the running server can read, change or delete files. Stop sharing when finished.
 

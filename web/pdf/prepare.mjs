@@ -290,7 +290,13 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",o
       (_,n) => 'href="'+destinations.get(Number(n))+'"');
     const nav=header+'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Оглавление</title></head><body><nav epub:type="toc"><h1>Оглавление</h1>'+navigation+'</nav></body></html>';
     zip["OEBPS/nav.xhtml"]=strToU8(nav);
-    const id="urn:pocketflow:pdf:"+pdf.fingerprints[0];
+    // Independent imports may have different text, artwork and reading progress.
+    // getRandomValues also works over local HTTP, where randomUUID may be absent.
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    bytes[6]=(bytes[6]&15)|64;
+    bytes[8]=(bytes[8]&63)|128;
+    const hex=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+    const id="urn:uuid:"+[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-");
     zip["OEBPS/book.opf"]=strToU8(header+'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">'+xml(id)+'</dc:identifier><dc:title>'+xml(title)+'</dc:title><dc:language>'+xml(language)+'</dc:language>'+(author?'<dc:creator>'+xml(author)+'</dc:creator>':'')+(isbn?'<dc:identifier>'+xml(isbn)+'</dc:identifier>':'')+'<meta property="dcterms:modified">'+new Date().toISOString().replace(/\.\d{3}Z$/,"Z")+'</meta>'+(imagePages===pdf.numPages?'<meta property="rendition:layout">pre-paginated</meta>':'')+'</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'+manifest.join("")+'</manifest><spine>'+spine.join("")+'</spine></package>');
     const packed=zipSync(zip,{level:6});
     onResult({totalPages:pdf.numPages, textPages:pdf.numPages-imagePages, layerPages,ocrPages,illustratedPages,imagePages});
