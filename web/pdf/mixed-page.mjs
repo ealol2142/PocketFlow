@@ -19,17 +19,18 @@ function ordinary(line, codeOK, page, styles) {
   }
   return runs.every(r=>{
     const [a,b,c,d,x,y]=r.transform;
-    const ok=a>0 && d>0 && !b && !c && r.dir!=="ttb" && Math.abs(y-line.y)<.22*line.size &&
+    const ok=a>0 && d>0 && !b && !c && r.dir!=="ttb" &&
+      (line.refs?.has(r) || Math.abs(y-line.y)<.22*line.size) &&
       (code || (x-right<2*line.size && x>=right-.5*line.size));
     right=x+r.width;
     return ok;
   });
 }
 
-export async function mixedPage(page,ops,lines,styles,prefix) {
+export async function mixedPage(page,ops,lines,styles,print) {
   if (page.rotate || !lines.length || lines.length>2000) return;
   const artwork=[];
-  if (!canReflowPage(page,ops,lines,prefix,artwork)) return;
+  if (!canReflowPage(page,ops,lines,print,artwork)) return;
   // A margin printed before the body can share a line with the chapter
   // title. Keep it out of the middle of the prose and out of the text count.
   const [x0,y0,x1,y1]=page.view;
@@ -48,11 +49,20 @@ export async function mixedPage(page,ops,lines,styles,prefix) {
     for (const r of line.runs) {
       if (!r.str.trim()) continue;
       const [a,b,c,d,,y]=r.transform;
-      if (b || c || a<=0 || d<=0) return;
+      if (b || c || a<=0 || d<=0) {
+        // Rotated diagram labels must stay in the figure. Bound both
+        // endpoints of the glyph run and its ascent in page coordinates.
+        const scale=Math.hypot(a,b), pad=1.2*Math.hypot(c,d);
+        if (!scale || !pad || r.dir==="ttb" || !Number.isFinite(r.width)) return;
+        const end=y+b*r.width/scale;
+        row.lo=Math.min(row.lo,y-pad,end-pad);
+        row.hi=Math.max(row.hi,y+pad,end+pad);
+        continue;
+      }
       row.lo=Math.min(row.lo,y-.22*d);
       row.hi=Math.max(row.hi,y+.78*d);
     }
-    if (ordinary(line,codeOK,page,styles)) row.line=line;
+    if (ordinary(line,codeOK,page,styles)) row.lines=[line];
     regions.push(row);
   }
   // Multiple baselines in the same band (columns, indices, fractions)
@@ -62,23 +72,27 @@ export async function mixedPage(page,ops,lines,styles,prefix) {
     const last=rows.at(-1);
     if (last && r.hi>last.lo) {
       last.lo=Math.min(last.lo,r.lo);
-      delete last.line;
+      // Closely set lines in a verified multiline title may overlap.
+      // Any other overlap (including artwork) still requires a snapshot.
+      const heading=r.lines?.[0].sectionHeading;
+      if (heading && heading===last.lines?.[0].sectionHeading) last.lines.push(...r.lines);
+      else delete last.lines;
     } else rows.push(r);
   }
   const blocks=[];
   for (const r of rows) {
     let block=blocks.at(-1);
-    if (!block || !!block.lines!==!!r.line) {
-      block={hi:r.hi,lines:r.line ? [] : null};
+    if (!block || !!block.lines!==!!r.lines) {
+      block={hi:r.hi,lines:r.lines ? [] : null};
       blocks.push(block);
     }
-    if (r.line) block.lines.push(r.line);
+    if (r.lines) block.lines.push(...r.lines);
     block.lo=r.lo;
   }
   // A folio or caption alone does not justify slicing up a page.
   if (!blocks.some(b=>b.lines?.some(l=>l.text.trim().length>=24))) return;
   const cuts=blocks.filter(b=>!b.lines);
   if (cuts.length>20) return;
-  if (cuts.length && !await pageFragments(page,blocks)) return;
+  if (cuts.length && !await pageFragments(page,blocks,print?.ruled)) return;
   return blocks;
 }

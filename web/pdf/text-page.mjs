@@ -43,12 +43,14 @@ function safeGState(key, value) {
     (key === "TR" && !value) || ["LC", "LJ", "ML", "D", "RI", "FL"].includes(key);
 }
 
-export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null) {
+export function canReflowPage(page, ops, lines, print, artwork = null) {
+  const printPrefix=print?.prefix || [];
   const view = page.view;
   const width = view[2] - view[0], height = view[3] - view[1];
   const textBoxes = lines.map(lineBounds);
   if (!lines.length || !textBoxes.every(box => contains(view, box))) return false;
-  if (!artwork && lines.some(l => l.code === undefined && /[=∑∏∫√∮∂∇≠≈≤≥]/u.test(l.text))) return false;
+  if (!artwork && lines.some(l => l.code === undefined &&
+      /[=∑∏∫√∮∂∇≠≈≤≥]/u.test(l.text.replace(/\b(?:www\.|https?:\/\/)\S+/giu,"")))) return false;
   const hasRunBounds = lines.every(l => l.bounds);
   const hasProse = lines.some(l => l.text.trim().length >= 32);
   let state = {matrix:[1,0,0,1,0,0], lineWidth:1, luma:0};
@@ -127,6 +129,14 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         break;
       case OPS.clip:
       case OPS.eoClip: clipping = true; break;
+      case OPS.shadingFill: {
+        // A gradient paints the current clip, often just one part of a
+        // diagram. Keep that whole band as artwork, including any labels.
+        if (!artwork || clipping || !state.clipBand) return false;
+        const [lo,hi]=state.clipBand;
+        if (lo<hi) artwork.push([lo,hi]);
+        break;
+      }
       case OPS.paintImageXObject:
       case OPS.paintInlineImageXObject:
       case OPS.paintImageMaskXObject: {
@@ -137,6 +147,7 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         break;
       }
       case OPS.constructPath: {
+        if (!clipping && (print?.ruled?.bottom?.i===i || print?.ruled?.top?.i===i)) break;
         const [paint,[path],bbox] = args;
         if (!clipping && paint === OPS.endPath) break;
         const matrix = state.matrix;
@@ -146,6 +157,13 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         const rect = isRectangle(path);
         if (clipping) {
           if (paint !== OPS.endPath) return false;
+          if (artwork) {
+            if (!box.every(Number.isFinite)) return false;
+            // Intersect in page coordinates before later transforms.
+            // save/restore retain the previous band without mutating it.
+            const [lo,hi]=state.clipBand || [view[1],view[3]];
+            state.clipBand=[Math.max(lo,box[1]),Math.min(hi,box[3])];
+          }
           if (!rect || (!contains(box,view) && !(hasRunBounds && textBoxes.every(b => contains(box,b))))) {
             if (!artwork) return false;
             // Graphic clips may be local to a diagram. Do not expose text
@@ -175,8 +193,8 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
         } else if (!(rect && fill)) return false;
         const y = (box[1]+box[3])/2;
         const interior = y > view[1]+height*.15 && y < view[3]-height*.15;
-        const noteRule = printPrefix.length && y<view[1]+height*.55 && thickness<=1 &&
-          lines.some(l=>/^\s*[∗*†‡]/u.test(l.text) && l.y<y && y-l.y<l.size*2.5 && Math.abs(l.x-box[0])<l.size*4);
+        const noteRule = (printPrefix.length || print?.ruled?.bottom) && y<view[1]+height*.55 && thickness<=1 &&
+          lines.some(l=>/^\s*[∗⁎*†‡]/u.test(l.text) && l.y<y && y-l.y<l.size*2.5 && Math.abs(l.x-box[0])<l.size*4);
         const minWidth = width * (noteRule ? .10 : interior ? .60 : .25);
         if (!hasProse || rulePositions.length >= 5 || thickness > 1.6 || box[2]-box[0] < minWidth) return false;
         // Rules may start beside a section title. Keep strokes crossing even
@@ -191,8 +209,9 @@ export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null
     }
   }
   if (masked.length) {
-    if (printPrefix.length || lines.map(l=>compact(l.text)).join("")!==painted) return false;
-    let start=0, next=0;
+    const before=compact(print?.before || ""), after=compact(print?.after || "");
+    if (printPrefix.length || before+lines.map(l=>compact(l.text)).join("")+after!==painted) return false;
+    let start=before.length, next=0;
     for (const line of lines) {
       const end=start+compact(line.text).length;
       while (next<masked.length && masked[next][1]<=start) next++;

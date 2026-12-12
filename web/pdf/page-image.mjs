@@ -156,7 +156,36 @@ async function jpeg(canvas, quality) {
     ext:"jpg", media:"image/jpeg"};
 }
 
-export async function pageImage(page, {targetBytes=72*1024,turns}={}) {
+// A figure may be the first or last block, so its bitmap can still include
+// the printed margins. Erase only a verified rule and its label, and keep the
+// original pixels if other ink extends into that area (e.g. a full-bleed map).
+function clearMargins(ctx,viewport,ruled) {
+  if (!ruled) return;
+  const {width,height}=ctx.canvas;
+  function clear(rule,label,above) {
+    const [,,,,x,y]=label.transform;
+    const [left,base]=viewport.convertToViewportPoint(x,y);
+    const pos=viewport.convertToViewportPoint(0,rule.pos)[1];
+    const unit=viewport.scale, pad=Math.ceil(1.5*unit), em=unit*label.height;
+    const start=above ? 0 : Math.floor(pos)-pad, end=above ? Math.ceil(pos)+pad : height;
+    if (start<0 || end>height || end<=start) return;
+    const pixels=ctx.getImageData(0,start,width,end-start).data;
+    for (let j=start;j<end;j++) {
+      if (Math.abs(j+.5-pos)<pad) continue;
+      for (let i=0;i<width;i++) {
+        if (i>=left-em*.25 && i<=left+unit*label.width+em*.25 && j>=base-em && j<=base+.3*em) continue;
+        const k=((j-start)*width+i)*4;
+        if (pixels[k]<247 || pixels[k+1]<247 || pixels[k+2]<247) return;
+      }
+    }
+    ctx.fillStyle="#fff";
+    ctx.fillRect(0,start,width,end-start);
+  }
+  if (ruled.top) clear(ruled.top,ruled.head,true);
+  if (ruled.bottom) clear(ruled.bottom,ruled.folio,false);
+}
+
+export async function pageImage(page, {targetBytes=72*1024,turns,ruled}={}) {
   const box=page.getViewport({scale:1});
   const screenScale=Math.min(shortEdge/Math.min(box.width,box.height), longEdge/Math.max(box.width,box.height));
   let scale=Math.min(screenScale, await nativeImageScale(page,box));
@@ -179,6 +208,7 @@ export async function pageImage(page, {targetBytes=72*1024,turns}={}) {
       angles.delete(-1);
       await renderEdits(page,params,angles);
     } else await page.render(params).promise;
+    clearMargins(ctx,viewport,ruled);
     const width=canvas.width, height=canvas.height;
     const analysis=documentPixels(ctx.getImageData(0,0,width,height).data,width,height);
     const png=analysis.png && {data:analysis.png,width,height,ext:"png",media:"image/png"};
@@ -210,7 +240,7 @@ export async function pageImage(page, {targetBytes=72*1024,turns}={}) {
 
 // Render once and split only on blank scanlines. A failed cut falls back to
 // an intact page, never a truncated equation or two copies of a paragraph.
-export async function pageFragments(page,blocks) {
+export async function pageFragments(page,blocks,ruled) {
   const box=page.getViewport({scale:1});
   const viewport=page.getViewport({scale:Math.min(shortEdge/Math.min(box.width,box.height),longEdge/Math.max(box.width,box.height))});
   const canvas=document.createElement("canvas"), crop=document.createElement("canvas");
@@ -218,6 +248,7 @@ export async function pageFragments(page,blocks) {
   try {
     const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
     await page.render({canvas,canvasContext:ctx,viewport,background:"#fff"}).promise;
+    clearMargins(ctx,viewport,ruled);
     const pixels=ctx.getImageData(0,0,w,h).data;
     const row=y=>Math.max(0,Math.min(h,viewport.convertToViewportPoint(0,y)[1]));
     function blank(y) {

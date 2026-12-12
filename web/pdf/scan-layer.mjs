@@ -1,5 +1,6 @@
 // Reflow OCR that is invisible or covered by the scanned sheet. Ordinary PDF
 // text drawn over a background picture continues through the digital path.
+import { joinLines } from "./word-breaks.mjs";
 import { OPS, Util } from "./pdf.min.mjs";
 
 const images = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject]);
@@ -98,12 +99,17 @@ function linesOf(runs) {
   return lines;
 }
 
-function runText(runs) {
+function runText(runs, reflow=true) {
   let text = "", previous;
   for (const r of runs) {
     if (!r.text) continue;
+    const newLine = previous && Math.abs(r.y-previous.y) > Math.min(r.size,previous.size)*.45;
+    if (reflow && newLine && /\p{L}[-‐]\s*$/u.test(text) && /^\s*\p{Ll}/u.test(r.text)) {
+      text=joinLines(text.trimEnd(),r.text.trimStart());
+      previous=r;
+      continue;
+    }
     if (previous && !/\s$/u.test(text) && !/^\s/u.test(r.text)) {
-      const newLine = Math.abs(r.y-previous.y) > Math.min(r.size,previous.size)*.45;
       const gap = r.x-previous.x-previous.w;
       if (newLine || gap > Math.min(r.size,previous.size)*.16) {
         const dropCap = previous.text.trim().length === 1 && previous.size > r.size*1.6 && previous.x < r.x;
@@ -130,7 +136,7 @@ function geometricParagraphs(lines) {
     if (!prev || l.y-prev.y>1.48*step || indent || title || /^\s*(?:[•▪◦]|\d{1,3}[.)])\s/u.test(l.text)) groups.push([]);
     groups.at(-1).push(...l.runs);
   }
-  return groups.map(runText);
+  return groups.map(group=>runText(group));
 }
 
 // Find a gutter through the body rather than interleaving two prose columns
@@ -201,7 +207,7 @@ function groupText(group, raw) {
   const chunks=raw.get(key);
   if (!chunks) return fallback;
   const original=chunks.join(""), chars=compact(original);
-  if (chars!==compact(fallback) || !chars) return fallback;
+  if (chars!==compact(runText(group.runs,false)) || !chars) return fallback;
   // Some OCR writers position every word independently and never encode word
   // spaces. Their explicit glyphs still take precedence at discretionary breaks.
   if (!/\s/u.test(original) && (original.match(/\p{L}/gu)||[]).length>25 &&
@@ -214,17 +220,19 @@ function groupText(group, raw) {
     if (previous && (Math.abs(r.y-previous.y)>.5*Math.min(r.size,previous.size) ||
           r.x-previous.x-previous.w>.4*Math.min(r.size,previous.size))) {
       const dropCap=previous.text.trim().length===1 && previous.size>r.size*1.6 && previous.x<r.x;
-      if (!dropCap) cuts.set(offset,true);
+      if (!dropCap) cuts.set(offset,Math.abs(r.y-previous.y)>.5*Math.min(r.size,previous.size));
     }
     offset+=n;
     previous=r;
   }
   let text=""; offset=0;
   for (const chunk of chunks) {
-    if (cuts.has(offset) && /\p{L}[-‐]\s+$/u.test(text) && /^\p{Ll}/u.test(chunk)) text=text.trimEnd();
-    if (cuts.has(offset) && text && chunk && !/[\s\u00ad]$/u.test(text) && !/^\s/u.test(chunk) &&
-        !(/\p{L}[-‐]$/u.test(text) && /^\p{Ll}/u.test(chunk))) text+=" ";
-    text+=chunk;
+    if (cuts.get(offset) && /\p{L}[-‐]\s*$/u.test(text) && /^\s*\p{Ll}/u.test(chunk)) {
+      text=joinLines(text.trimEnd(),chunk.trimStart());
+    } else {
+      if (cuts.has(offset) && text && chunk && !/[\s\u00ad]$/u.test(text) && !/^\s/u.test(chunk)) text+=" ";
+      text+=chunk;
+    }
     offset+=compact(chunk).length;
   }
   return text;

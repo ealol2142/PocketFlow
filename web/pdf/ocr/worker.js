@@ -1,7 +1,7 @@
 // Classic worker so the unmodified Emscripten core can load with importScripts.
 importScripts("./tesseract-core-lstm.js");
 
-let core, api;
+let core, api, joinLines;
 
 async function readModel(language) {
   const name = language + ".traineddata";
@@ -19,6 +19,7 @@ async function readModel(language) {
 }
 
 async function init() {
+  ({joinLines} = await import("../word-breaks.mjs"));
   core = await TesseractCore();
   await Promise.all(["rus", "eng"].map(readModel));
   api = new core.TessBaseAPI();
@@ -39,12 +40,6 @@ function doubtfulScript(line) {
   const minority = latin.length < cyrillic.length ? latin : cyrillic;
   return minority.length * 2 <= words.length &&
     minority.every(word => word.confidence < 65 || word.text.replace(/[^\p{L}]/gu, "").length <= 2);
-}
-
-function joinLines(text, value) {
-  if (text.endsWith("\u00ad")) return text.slice(0, -1) + value;
-  if (/\p{L}[-‐]$/u.test(text) && /^\p{Ll}/u.test(value)) return text + value;
-  return text + (text ? " " : "") + value;
 }
 
 // Tesseract can start a fresh block halfway through a flush-left paragraph.

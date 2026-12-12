@@ -1377,7 +1377,7 @@ async function preparePdfUpload(job, row, status, progress) {
   const pdf = await import("/pdf/prepare.mjs");
   let source, stats;
   try {
-    source = await pdf.convert(file,{mode:job.pdfMode,pdfTurns:job.pdfTurns,coverItem:job.cover?.pdf,onCover(file){job.cover={file};},
+    source = await pdf.convert(file,{mode:job.pdfMode,title:job.metadata?.title,pdfTurns:job.pdfTurns,coverItem:job.cover?.pdf,onCover(file){job.cover={file};},
       onResult(value){stats=value;},onProgress(page,total,step) {
       const stage = step === "ocr" ? t("Распознавание текста") : t("Подготовка PDF");
       status.textContent = stage + t(" · страница ") + page + t(" из ") + total;
