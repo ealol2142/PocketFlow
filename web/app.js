@@ -1009,13 +1009,13 @@ function fitNamePart(text, budget) {
 }
 const sourceTitle = stem => stem.replace(/_/g," ").replace(/\s+/g," ").trim();
 const removeCopySuffix = value => value.replace(/(?:\s+[—–-]\s+(?:InkPad|PocketBook)(?:\s+\(\d+\))?)+$/i,"").trim();
-function displayName(title,author,stem,extension) {
+function displayName(title,author,stem,extension,maxBytes=255) {
   const clean = value => value.replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f\s]+/g," ").replace(/^[. ]+|[. ]+$/g,"");
   const raw = sourceTitle(stem), fallback = removeCopySuffix(raw);
   if (raw !== fallback && !title.includes("/") && removeCopySuffix(sourceTitle(title)) === fallback) title = fallback;
   title = clean(title) || clean(fallback) || "Book";
   author = clean(author.replace(/; /g,", "));
-  const budget = 255 - nameBytes(extension), sep = " — ";
+  const budget = maxBytes - nameBytes(extension), sep = " — ";
   let base = title;
   if (author) {
     if (title === clean(fallback) && title.toLowerCase().startsWith((author + sep).toLowerCase()) && title.length > author.length + sep.length) {
@@ -1032,7 +1032,29 @@ const layoutTextHint = () => t("Задаёт шрифт с засечками, �
 const inkPadLayoutHint = () => layoutTextHint() + t(" Подгоняет иллюстрации и таблицы по ширине страницы и переносит длинные строки кода.");
 const fixedLayoutHint = () => t("У этой книги фиксированная вёрстка. Положение текста и иллюстраций задано на каждой странице.");
 
-function uploadBook(file, list, changed) {
+// Short paths helped the PB740-2 display the Home cover. This is a
+// conservative target for automatic PDF names, not a filesystem limit.
+function pdfBookName(title,author,stem,folder) {
+  title=(title || removeCopySuffix(sourceTitle(stem))).normalize("NFC");
+  author=author.normalize("NFC");
+  const directory="/mnt/ext1"+(folder === "/" ? "/" : folder+"/");
+  // Keep a usable filename even when the directory alone exceeds the target.
+  const budget=Math.max(32,120-nameBytes(directory));
+  const full=displayName(title,author,stem,".epub");
+  if (nameBytes(full)<=budget) return full;
+
+  // Preserve the actual metadata and the selected cover. Drop series and
+  // subtitle text from the filename before trimming the main title.
+  const main=title.replace(/(?:\s+\([^()]*\)|\s+\[[^\]]*\])+\s*$/u,"").trim() || title;
+  let short=main;
+  if (nameBytes(displayName(main,author,stem,".epub"))>budget) {
+    const first=main.split(/(?:[.:] | [—–] )/,1)[0].trim();
+    if ([...first].length>=8) short=first;
+  }
+  return displayName(short,author,stem,".epub",budget);
+}
+
+function uploadBook(file, list, changed, dest) {
   const section = $("upload-book").content.firstElementChild.cloneNode(true);
   list.append(section);
   const part = key => section.querySelector('[data-part="' + key + '"]');
@@ -1072,16 +1094,7 @@ function uploadBook(file, list, changed) {
   const outExt = () => prepare() ? ".epub" : ext;
   const suggestedName = () => {
     const meta = prepare() ? {title:inputs.title.value.trim() || source.title,author:inputs.author.value.trim() || source.author} : source;
-    if (isPDF(file) && prepare()) {
-      const title = meta.title.normalize("NFC"), author = meta.author.normalize("NFC");
-      const full = displayName(title,author,stem,outExt());
-      // Keep long subtitles in the book, out of the home screen file path.
-      const main = title.split(". ",1)[0].trim();
-      if (nameBytes(full) > 180 && main !== title && [...main].length >= 8) {
-        return displayName(main,author,stem,outExt());
-      }
-      return full;
-    }
+    if (isPDF(file) && prepare()) return pdfBookName(meta.title,meta.author,stem,dest);
     return displayName(meta.title,meta.author,stem,outExt());
   };
   const requiresMeta = () => enabled.checked && (prepare() || naming.value === "book");
@@ -1213,7 +1226,7 @@ function chooseUpload(fileList, dest) {
   $("upload-destination").textContent = t("Папка на читалке · ") + dest;
   const start = $("start-upload"), books = [];
   const changed = () => { start.disabled = books.some(book => book.waiting); };
-  for (const file of queue) books.push(uploadBook(file,$("upload-sources"),changed));
+  for (const file of queue) books.push(uploadBook(file,$("upload-sources"),changed,dest));
   $("cancel-upload").onclick = closeDialog;
   $("dialog-body").querySelector("form").onsubmit = event => {
     event.preventDefault();

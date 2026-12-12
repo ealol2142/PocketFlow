@@ -24,7 +24,7 @@ import (
 //go:embed web/index.html web/app.js web/i18n.js web/logo.svg web/desktop.svg web/interface.svg web/style.css web/pdf
 var website embed.FS
 
-const version = "1.2.0"
+const version = "1.2.1"
 
 var assetTypes = map[string]string{
 	"/desktop.svg":   "image/svg+xml",

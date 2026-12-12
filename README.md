@@ -78,7 +78,7 @@ To undo the registration, save **Restore menu** from the Mac installer in `appli
 
 ### Book covers on the Home screen
 
-If an older conversion still shows a text tile, save a fresh EPUB with the cover selected. Open the new copy in the Library, then return to the Home screen. To hide an old tile on the PB740-2, long-press it and choose **Remove from Home Screen**. **Delete** removes the book itself.
+If the EPUB editor shows the correct cover but Home shows a text tile, try converting the original PDF again. Choose the cover and use the suggested short filename, or enter a short name such as `Python.epub`. Open the new copy in the Library, then return to the Home screen. Updating PocketFlow leaves existing books and reading progress untouched. To hide an old tile on the PB740-2, long-press it and choose **Remove from Home Screen**. **Delete** removes the book itself.
 
 ## Prepare a book
 
@@ -93,7 +93,7 @@ By default, uploads keep the original file and filename. Enable **Adapt book** s
 
 **Layout** uses a serif font, 3% side margins and 1.35 line spacing. The InkPad profile also wraps long code lines and fits tables and images to the page. Fixed-layout pages keep their original positioning.
 
-When you convert a PDF, PocketFlow may omit a long subtitle from the suggested filename. The full title stays in the EPUB metadata. You can always choose a custom filename.
+For PDF conversions, **Author — Title** takes the destination folder into account. If the full path is long, PocketFlow shortens the suggested filename by dropping a trailing series label or subtitle first. The full title and author stay in the EPUB. You can always enter a custom filename.
 
 **Images and covers** · In **Files**, open an EPUB and scroll to **Cover**. Compare the existing cover with your selection. Browse embedded image files six at a time, enlarge an image, rotate it in 90° steps or select **Set as cover**. Select **Save copy** to keep the original book untouched.
 

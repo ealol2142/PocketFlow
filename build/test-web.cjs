@@ -354,6 +354,47 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   const received=await new Promise(resolve=>{fileReader.onload=()=>resolve(fileReader.result);fileReader.readAsText(second.data.get("file"));});
   assert.equal(received,"untouched");
   upload.close();
+  // A file that fits at the root can have a long UTF-8 path in a nested folder.
+  const seriesTitle="Основы Python (Библиотека разработчика)";
+  const fullName="Иван Орлов — "+seriesTitle+".epub";
+  for (const [folder,title,manual,expected] of [
+    ["/A",seriesTitle,"",fullName],
+    ["/Техническая",seriesTitle,"","Иван Орлов — Основы Python.epub"],
+    ["/Техническая",seriesTitle,fullName,fullName],
+    ["/Книги/Учебники", "Задачи 📚 ".repeat(16).trim(),"",null]
+  ]) {
+    const client=await page("ru");
+    const input=sel=>client.document.querySelector(sel);
+    client.test.chooseUpload([new client.File(["pdf"],"source.pdf")],folder);
+    await tick();
+    input('[data-key="enabled"]').click();
+    const field=input('.meta-fields input[name="title"]');
+    field.value=title;
+    input('.meta-fields input[name="author"]').value="Иван Орлов";
+    field.dispatchEvent(new client.Event("input",{bubbles:true}));
+    input(".image-card .pick-image").click();
+    if (manual) {
+      input('[data-key="naming"] input[value="custom"]').click();
+      const name=input('[data-key="name"]');
+      name.value=manual;
+      name.dispatchEvent(new client.Event("input",{bubbles:true}));
+    }
+    const shown=manual ? input('[data-key="name"]').value : input('[data-part="filename"]').textContent;
+    if (expected) assert.equal(shown,expected);
+    if (!manual) {
+      assert.ok(Buffer.byteLength("/mnt/ext1"+folder+"/"+shown)<=120,shown);
+      assert.match(shown,/^Иван Орлов — .+\.epub$/);
+      assert.equal(shown,Buffer.from(shown).toString("utf8"));
+    }
+    input("#start-upload").click();
+    await tick();
+    const sent=client.uploads[0].data;
+    assert.equal(sent.get("name"),shown);
+    assert.equal(sent.get("title"),title);
+    assert.equal(sent.get("author"),"Иван Орлов");
+    assert.equal(sent.get("cover").name,"cover.jpg");
+    client.close();
+  }
   const demo = await page("ru",null,"MacIntel","",{preview:true});
   assert.equal(demo.document.querySelector("#device-model").textContent,"Читалка не подключена");
   assert.equal(demo.document.querySelector("#storage-example").hidden,false);
