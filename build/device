@@ -1,0 +1,33 @@
+#!/bin/sh
+# Usage: build/device [PocketFlow.app]. Requires Go 1.25+, Zig 0.13 and Python 3.
+set -eu
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+out=${1:-"$root/PocketFlow.app"}
+case "$out" in /*) ;; *) out="$(pwd)/$out" ;; esac
+cache=${POCKETFLOW_CACHE:-"${TMPDIR:-/tmp}/pocketflow-build"}
+mkdir -p "$cache"
+cache=$(CDPATH='' cd -- "$cache" && pwd)
+export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$cache/zig-global}"
+export ZIG_LOCAL_CACHE_DIR="${ZIG_LOCAL_CACHE_DIR:-$cache/zig-local}"
+export GOCACHE="${GOCACHE:-$cache/go-build}"
+export GOMODCACHE="${GOMODCACHE:-$cache/go-mod}"
+lib=${INKVIEW_LIB_DIR:-"$cache/sdk-6.8-b288"}
+mkdir -p "$lib"
+lib=$(CDPATH='' cd -- "$lib" && pwd)
+# Mirror of the B288 library from the 6.8 SDK, pinned by revision and digest.
+url="https://raw.githubusercontent.com/ssttevee/libinkview/5206688e8e4f70304629304bddeca32e306f0967/sdk/6.8/B288/lib/libinkview.so"
+temp=$(mktemp -d "$cache/build.XXXXXXXX")
+trap 'rm -rf "$temp"' EXIT
+if [ ! -f "$lib/libinkview.so" ]; then
+    curl -fsSL "$url" -o "$temp/libinkview.so"
+    cp "$temp/libinkview.so" "$lib/libinkview.so"
+fi
+python3 - "$lib/libinkview.so" <<'PY'
+import hashlib, pathlib, sys
+if hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest() != "94d2548a5872b664066af9e393448ce88356682ae4c4e3bebca20f474c19da3a":
+    raise SystemExit("The SDK library must match PocketBook 6.8 B288")
+PY
+cd "$root"
+GOOS=linux GOARCH=arm GOARM=7,softfloat CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags='-s -w -buildid=' -o "$temp/server" ./cmd/worker
+build/cc-arm -std=c11 -Os -s -Wall -Wextra -Werror -Wl,--allow-shlib-undefined cmd/device/main.c cmd/device/device.c cmd/device/session.c "$lib/libinkview.so" -o "$temp/ui"
+python3 build/pack.py "$temp/ui" "$temp/server" "$out"

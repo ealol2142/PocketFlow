@@ -1,0 +1,85 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"image/png"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestConnectionCardMatchesNativeMatrix(t *testing.T) {
+	dir := t.TempDir()
+	matrix, card := filepath.Join(dir, "qr.txt"), filepath.Join(dir, "card.epub")
+	const address = "http://192.168.123.254:8787"
+	if err := connectionCard(address, matrix, ""); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(matrix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
+	if len(lines) < 30 || lines[0] != address {
+		t.Fatal("missing URL or QR rows")
+	}
+	rows := lines[1:]
+
+	if err := connectionCard(address, "", card); err != nil {
+		t.Fatal(err)
+	}
+	archive, err := zip.OpenReader(card)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer archive.Close()
+	if len(archive.File) < 1 || archive.File[0].Name != "mimetype" || archive.File[0].Method != zip.Store {
+		t.Fatal("invalid EPUB mimetype entry")
+	}
+	part := func(name string) []byte {
+		t.Helper()
+		f, err := archive.Open(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		b, err := io.ReadAll(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	if !bytes.Contains(part("card.xhtml"), []byte(address)) || !bytes.Contains(part("card.xhtml"), []byte(`src="qr.png"`)) {
+		t.Fatal("missing human-readable URL or QR image")
+	}
+	for _, label := range []string{"PocketFlow", "В той же сети Wi-Fi", "On the same Wi-Fi", "Stop server"} {
+		if !bytes.Contains(part("card.xhtml"), []byte(label)) {
+			t.Fatalf("missing caption %q", label)
+		}
+	}
+	im, err := png.Decode(bytes.NewReader(part("qr.png")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	side := len(rows)
+	if im.Bounds().Dx() != 16*side || im.Bounds().Dy() != 16*side {
+		t.Fatal(im.Bounds())
+	}
+	for y, row := range rows {
+		if len(row) != side {
+			t.Fatalf("short row %d", y)
+		}
+		for x, value := range row {
+			r, _, _, _ := im.At(x*16+8, y*16+8).RGBA()
+			if value != '0' && value != '1' || (value == '1') != (r == 0) {
+				t.Fatalf("PNG/matrix mismatch at (%d,%d)", x, y)
+			}
+			if (x < 4 || y < 4 || x >= side-4 || y >= side-4) && value != '0' {
+				t.Fatalf("quiet zone at (%d,%d)", x, y)
+			}
+		}
+	}
+}

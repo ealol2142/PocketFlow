@@ -1,0 +1,14 @@
+#!/bin/sh
+# Exercise the reader controls and worker lifecycle without an InkView SDK.
+set -eu
+cd "$(dirname "$0")/.."
+dir=$(mktemp -d "${TMPDIR:-/tmp}/pocketflow-test.XXXXXXXX")
+trap 'rm -rf "$dir"' EXIT
+cc -Wall -Wextra -Werror -std=c11 -Icmd/device build/test-device.c cmd/device/device.c -o "$dir/device"
+cc -Wall -Wextra -Werror -std=c11 -Icmd/device build/test-session.c cmd/device/session.c -o "$dir/session"
+for scenario in touch hardware offline modal retry cancel rotate noqr staleqr; do
+    "$dir/device" "$scenario"
+done
+for scenario in ready error crash; do
+    "$dir/session" "$scenario"
+done

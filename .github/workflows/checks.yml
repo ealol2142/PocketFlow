@@ -1,0 +1,36 @@
+name: Checks
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check server and converters
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+      - name: Exercise reader controls
+        run: build/test-host
+      - name: Check browser interface
+        run: |
+          node --check web/app.js
+          node --check web/i18n.js
+          npm install --prefix "$RUNNER_TEMP/web" --ignore-scripts --no-audit --no-fund jsdom@26.1.0
+          NODE_PATH="$RUNNER_TEMP/web/node_modules" node build/test-web.cjs

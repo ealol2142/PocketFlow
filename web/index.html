@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>PocketFlow · Управление библиотекой PocketBook</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="i18n.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="frame mast-inner">
+    <div class="brand"><img class="brand-mark" src="/logo.svg" alt="" width="38" height="38">PocketFlow</div>
+    <nav aria-label="Разделы" id="tabs" hidden>
+      <a id="tab-files" href="#files">Файлы</a><a id="tab-epub" href="#epub">Редактор EPUB</a><a id="tab-device" href="#device">Устройство</a>
+    </nav>
+    <div id="language" role="group" aria-label="Язык интерфейса">
+      <button type="button" lang="ru" data-lang="ru">Русский</button>
+      <button type="button" lang="en" data-lang="en">English</button>
+    </div>
+  </div></header>
+  <main class="frame">
+    <div class="loading" id="startup">
+      <p id="connection-message" role="status">Подключение к устройству…</p>
+      <button id="retry" class="btn secondary" type="button" hidden>Повторить подключение</button>
+    </div>
+    <noscript>Для управления файлами включите JavaScript в браузере. Enable JavaScript to manage files.</noscript>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+
+    <section id="library" hidden>
+      <div class="section-head">
+        <div><div class="eyebrow device-name">PocketBook</div><h1 id="view-title">Файловый менеджер</h1></div>
+        <div class="actions">
+          <button id="upload" class="btn green" type="button"><span data-icon="upload"></span>Загрузить</button>
+          <button id="mkdir" class="btn amber" type="button"><span data-icon="folder-plus"></span>Новая папка</button>
+          <input id="uploads" type="file" multiple hidden>
+        </div>
+      </div>
+      <nav class="crumbs" id="crumbs" aria-label="Путь к папке"></nav>
+      <section id="transfers" class="card transfers" tabindex="-1" aria-labelledby="transfer-heading" hidden>
+        <div class="list-head"><h2 id="transfer-heading">Передача файлов</h2><button id="hide-transfers" class="quiet">Скрыть</button></div>
+        <p class="caption" id="transfer-dest"></p><ol id="transfer-list"></ol>
+      </section>
+      <section class="card listing" aria-labelledby="list-heading">
+        <div class="list-head">
+          <div><h2 id="list-heading">Содержимое папки</h2><p class="caption" id="counts"></p></div>
+          <button id="refresh" class="icon-btn" title="Обновить список" aria-label="Обновить список"><span data-icon="refresh"></span></button>
+        </div>
+        <div class="filters">
+          <div class="search-field"><span data-icon="search"></span><input id="search" type="search" placeholder="Поиск в папке" aria-label="Поиск в папке"></div>
+
+          <label class="check"><input id="hidden-files" type="checkbox">Скрытые файлы</label>
+        </div>
+        <div class="file-sorting">
+          <fieldset class="choice-group" id="sort"><legend>Сортировать по</legend></fieldset>
+          <fieldset class="choice-group" id="sort-order"><legend>Порядок</legend></fieldset>
+        </div>
+        <div id="selection" class="selection" hidden>
+          <strong id="n-selected"></strong>
+          <div class="selection-actions">
+            <button id="multi-download" class="mini">Скачать ZIP</button><button id="multi-move" class="mini">Переместить</button><button id="multi-delete" class="mini danger-text">Удалить</button><button id="unselect" class="mini">Снять выбор</button>
+          </div>
+        </div>
+        <table aria-labelledby="list-heading">
+          <thead><tr>
+            <th class="select-cell"><input type="checkbox" id="select-all" aria-label="Выбрать все видимые элементы"></th>
+            <th scope="col">Имя</th><th scope="col" class="size-cell">Размер</th><th scope="col" class="date-cell">Изменён</th><th scope="col" class="row-actions"><span class="sr-only">Действия</span></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden></div>
+        <button id="drop" class="drop" type="button"><span data-icon="upload"></span><span>Перетащите файлы сюда или выберите на устройстве</span></button>
+      </section>
+    </section>
+
+    <section id="device" hidden>
+      <div class="section-head"><div><div class="eyebrow">PocketFlow</div><h1>Устройство</h1></div></div>
+      <div class="card device-card"><h2>Подключение</h2>
+        <dl><dt>Приложение</dt><dd id="device-name"></dd><dt>Модель</dt><dd id="device-model"></dd><dt>Веб-интерфейс</dt><dd id="device-url"></dd></dl>
+        <button id="stop-server" class="btn secondary">Остановить сервер</button>
+      </div>
+      <div class="card device-card"><h2>Библиотека PocketBook</h2>
+        <p>Если вместо названия и автора видно имя файла, обновите сведения о книгах на читалке.</p>
+        <button id="library-scan" class="btn secondary" disabled>Обновить библиотеку</button>
+        <p id="library-scan-status" role="status" hidden></p>
+      </div>
+      <div class="card device-card"><h2>WebDAV</h2><p>В Finder нажмите ⌘K и введите этот адрес. Если Finder предложит способ подключения, выберите «Гость».</p>
+        <dl><dt>Адрес</dt><dd><code id="dav-url"></code> <button id="copy-dav" class="mini">Скопировать</button></dd></dl>
+      </div>
+    </section>
+    <footer id="footer" hidden><span id="version">PocketFlow</span><span class="device-name">PocketBook</span></footer>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="modal-head"><h2 id="dialog-title"></h2><button id="close-dialog" class="icon-btn" aria-label="Закрыть"><span data-icon="close"></span></button></div>
+    <div id="dialog-body"></div>
+    <p class="error" id="dialog-error" role="alert" hidden></p>
+  </dialog>
+  <template id="upload-options">
+    <form class="modal-form">
+      <p class="path-note" id="upload-destination"></p>
+      <div id="upload-sources"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="cancel-upload">Отмена</button>
+        <button type="submit" class="btn green" id="start-upload">Загрузить на читалку</button>
+      </div>
+    </form>
+  </template>
+  <template id="upload-book">
+    <section class="upload-book">
+      <h3 class="book-file"><span class="book-filename"></span><small class="file-size"></small></h3>
+      <p class="upload-mode-status" role="status"><span>Текущий режим</span> <strong data-part="current-mode">Без изменений</strong></p>
+      <div class="upload-switch">
+        <label class="check"><input type="checkbox" data-key="enabled"><strong>Адаптировать книгу</strong></label>
+      </div>
+      <fieldset class="upload-settings" data-part="settings" aria-label="Настройки загрузки" disabled>
+        <div class="upload-names">
+          <fieldset class="choice-group" data-key="mode"><legend>Формат на читалке</legend></fieldset>
+          <fieldset class="choice-group" data-key="naming"><legend>Шаблон имени файла</legend></fieldset>
+          <p class="result-name" data-part="name-preview"><span class="field-label">Имя на читалке</span><span data-part="filename"></span></p>
+          <label class="field" data-part="manual-name" hidden><span class="field-label">Имя на читалке</span>
+            <input data-key="name" maxlength="255" autocomplete="off" disabled>
+          </label>
+        </div>
+        <p class="help" data-part="metastatus" role="status" hidden></p>
+        <fieldset class="upload-edits" data-part="prepare" aria-label="Подготовка EPUB" disabled>
+          <h4>Оформление текста</h4>
+          <div class="format-checks">
+            <label class="check"><input type="checkbox" data-key="layout"><span>Адаптировать вёрстку</span></label>
+            <p class="help layout-help" data-part="layout-note"></p>
+            <div class="pdf-reading-mode" data-part="pdf" hidden>
+              <fieldset class="choice-group" data-key="pdf-mode"><legend>Как преобразовать PDF</legend></fieldset>
+              <p class="help" data-part="pdf-hint"></p>
+            </div>
+          </div>
+          <h4>Данные книги</h4>
+          <div class="meta-fields"></div>
+          <div class="cover-slot"></div>
+        </fieldset>
+      </fieldset>
+    </section>
+  </template>
+</body>
+</html>

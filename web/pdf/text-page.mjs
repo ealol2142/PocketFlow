@@ -1,0 +1,168 @@
+// PDF.js 6.5 records both painted shapes and clipping paths as constructPath.
+import { OPS, Util } from "./pdf.min.mjs";
+
+const plain = new Set([
+  OPS.dependency, OPS.setLineCap, OPS.setLineJoin, OPS.setMiterLimit, OPS.setDash,
+  OPS.setRenderingIntent, OPS.setFlatness, OPS.beginText, OPS.endText, OPS.setCharSpacing,
+  OPS.setWordSpacing, OPS.setLeading, OPS.moveText, OPS.setLeadingMoveText, OPS.setTextMatrix,
+  OPS.nextLine, OPS.setStrokeRGBColor, OPS.endMarkedContent
+]);
+
+function contains(a, b) {
+  return a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3];
+}
+
+// The worker packs DrawOPS as moveTo=0, lineTo=1, closePath=4. A bounding
+// box alone cannot distinguish a rectangular clip from a triangle or a hole.
+function isRectangle(p) {
+  if (p?.length !== 13 || p[0] !== 0 || p[3] !== 1 || p[6] !== 1 || p[9] !== 1 || p[12] !== 4) return false;
+  return (p[2] === p[5] && p[4] === p[7] && p[8] === p[11] && p[10] === p[1]) ||
+         (p[1] === p[4] && p[5] === p[8] && p[7] === p[10] && p[11] === p[2]);
+}
+
+function lineBounds(l) {
+  return l.bounds || [l.x - l.size*.25, l.y - l.size*.35, l.right + l.size*.25, l.y + l.size*1.2];
+}
+
+function hasStackedTerms(lines, box, y) {
+  let above, below;
+  for (const l of lines) {
+    const d = l.y - y;
+    if (Math.abs(d) > 2.5*l.size || l.right < box[0] || l.x > box[2]) continue;
+    if (d > 0 && (!above || l.y < above.y)) above = l;
+    if (d < 0 && (!below || l.y > below.y)) below = l;
+  }
+  // A full-width bar can separate a numerator and denominator. Keep short
+  // symbolic rows intact. Paragraphs and verified code can span dividers.
+  return [above,below].every(l => l && l.code === undefined && !/\p{L}{3,}[\s,]+\p{L}{3,}/u.test(l.text));
+}
+
+function safeGState(key, value) {
+  return ((key === "ca" || key === "CA") && value === 1) ||
+    (key === "BM" && value === "source-over") || (key === "SMask" && !value) ||
+    (key === "TR" && !value) || ["LC", "LJ", "ML", "D", "RI", "FL"].includes(key);
+}
+
+export function canReflowPage(page, ops, lines, printPrefix = [], artwork = null) {
+  const view = page.view;
+  const width = view[2] - view[0], height = view[3] - view[1];
+  const textBoxes = lines.map(lineBounds);
+  if (!lines.length || !textBoxes.every(box => contains(view, box))) return false;
+  if (lines.some(l => l.code === undefined && /[=∑∏∫√∮∂∇≠≈≤≥]/u.test(l.text))) return false;
+  const hasRunBounds = lines.every(l => l.bounds);
+  const hasProse = lines.some(l => l.text.trim().length >= 32);
+  let state = {matrix:[1,0,0,1,0,0], lineWidth:1, luma:0};
+  const stack = [];
+  // A tinted box is a background only when the preceding paint consists
+  // entirely of the identified margins, both outside the box.
+  const prefixText=printPrefix.map(item=>item.str).join("").replace(/\s/gu,"");
+  let paintedPrefix="", inPrefix=printPrefix.length>0;
+  const rulePositions = [];
+  let clipping = false, drewText = false;
+
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const op = ops.fnArray[i], args = ops.argsArray[i];
+    if (plain.has(op)) continue;
+    switch (op) {
+      case OPS.save: stack.push({...state}); break;
+      case OPS.restore:
+        if (!stack.length) return false;
+        state = stack.pop();
+        break;
+      case OPS.transform: state.matrix = Util.transform(state.matrix,args); break;
+      case OPS.setLineWidth: state.lineWidth = args[0]; break;
+      case OPS.setFillRGBColor: {
+        const color = args[0];
+        if (!/^#[\da-f]{6}$/i.test(color)) return false;
+        const n = parseInt(color.slice(1),16);
+        state.luma = .2126*(n >> 16) + .7152*((n >> 8) & 255) + .0722*(n & 255);
+        break;
+      }
+      case OPS.setGState:
+        for (const [key,value] of args[0]) {
+          if (key === "LW") state.lineWidth = value;
+          else if (!safeGState(key,value)) return false;
+        }
+        break;
+      case OPS.setTextRenderingMode:
+      case OPS.setTextRise:
+        if (args[0] !== 0) return false;
+        break;
+      case OPS.setHScale:
+        if (!(args[0] > 0)) return false;
+        break;
+      case OPS.setFont: {
+        const fonts = page.commonObjs;
+        if (fonts.has(args[0]) && fonts.get(args[0])?.isType3Font) return false;
+        break;
+      }
+      case OPS.beginMarkedContent:
+      case OPS.beginMarkedContentProps:
+        if (/^(OC|Table|TR|TD|TH|Figure|Formula)$/.test(args[0]?.name ?? args[0])) return false;
+        break;
+      case OPS.showText:
+      case OPS.showSpacedText:
+      case OPS.nextLineShowText:
+      case OPS.nextLineSetSpacingShowText:
+        if (state.luma > 180 || clipping) return false;
+        if (inPrefix) {
+          const glyphs=args.at(-1);
+          if (Array.isArray(glyphs)) paintedPrefix+=glyphs.map(g=>g?.unicode||"").join("").replace(/\s/gu,"");
+          else inPrefix=false;
+          inPrefix=inPrefix && prefixText.startsWith(paintedPrefix);
+        }
+        drewText = true;
+        break;
+      case OPS.clip:
+      case OPS.eoClip: clipping = true; break;
+      case OPS.constructPath: {
+        const [paint,[path],bbox] = args;
+        if (!clipping && paint === OPS.endPath) break;
+        const matrix = state.matrix;
+        if (!bbox || matrix[1] !== 0 || matrix[2] !== 0) return false;
+        const box = [Infinity,Infinity,-Infinity,-Infinity];
+        Util.axialAlignedBoundingBox(bbox,matrix,box);
+        const rect = isRectangle(path);
+        if (clipping) {
+          if (!rect || paint !== OPS.endPath) return false;
+          if (!contains(box,view) && !(hasRunBounds && textBoxes.every(b => contains(box,b)))) return false;
+          clipping = false;
+          break;
+        }
+        const fill = paint === OPS.fill || paint === OPS.eoFill;
+        if (rect && fill && !drewText && state.luma >= 232 && contains(box,view)) break;
+        if (rect && fill && state.luma>=224 && inPrefix && prefixText===paintedPrefix &&
+            printPrefix.every(item=>item.transform[5]-item.height>box[3] || item.transform[5]+item.height<box[1])) break;
+        // In the mixed-page pass keep a snapshot and extract prose only from
+        // horizontal bands entirely clear of graphical paint.
+        if (artwork) {
+          const pad=Math.abs(state.lineWidth*matrix[3])+1;
+          artwork.push([box[1]-pad,box[3]+pad]);
+          break;
+        }
+        const line = path?.[0] === 0 && path[3] === 1 && (path.length === 6 || (path.length === 7 && path[6] === 4));
+        let thickness = box[3] - box[1];
+        if (line && paint === OPS.stroke && thickness === 0) {
+          thickness = Math.abs(state.lineWidth*matrix[3]);
+          box[1] -= thickness/2;
+          box[3] += thickness/2;
+        } else if (!(rect && fill)) return false;
+        const y = (box[1]+box[3])/2;
+        const interior = y > view[1]+height*.15 && y < view[3]-height*.15;
+        const noteRule = printPrefix.length && y<view[1]+height*.55 && thickness<=1 &&
+          lines.some(l=>/^\s*[∗*†‡]/u.test(l.text) && l.y<y && y-l.y<l.size*2.5 && Math.abs(l.x-box[0])<l.size*4);
+        const minWidth = width * (noteRule ? .10 : interior ? .60 : .25);
+        if (!hasProse || rulePositions.length >= 5 || thickness > 1.6 || box[2]-box[0] < minWidth) return false;
+        // Rules may start beside a section title. Keep strokes crossing even
+        // one word, closely ruled table rows and fraction bars in the image.
+        if (textBoxes.some(b => b[0] <= box[2] && b[2] >= box[0] && b[1] <= box[3] && b[3] >= box[1])) return false;
+        if (rulePositions.some(other => Math.abs(other-y) < height*.04)) return false;
+        if (interior && hasStackedTerms(lines,box,y)) return false;
+        rulePositions.push(y);
+        break;
+      }
+      default: return false; // Images, gradients, annotations, masks, forms and other art.
+    }
+  }
+  return drewText && !clipping;
+}

@@ -1,0 +1,15 @@
+* text=auto
+*.command text eol=lf
+*.sh text eol=lf
+build/device text eol=lf
+build/test-host text eol=lf
+build/cc-arm text eol=lf
+*.wasm binary
+*.bcmap binary
+*.ttf binary
+*.pfb binary
+*.icc binary
+*.gz binary
+web/pdf/*.min.mjs linguist-vendored
+web/pdf/zip.mjs linguist-vendored
+web/pdf/ocr/tesseract-core-lstm.js linguist-vendored
