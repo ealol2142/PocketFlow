@@ -78,40 +78,53 @@ export function bibliography() {
   return {record,link};
 }
 
-const marker=/^([*∗⁎†‡]{1,3}|\d{1,4})[.)]?\s+\S/u;
+const marker=/^([*∗⁎†‡]{1,4}|\d{1,4})[.)]?\s+(?=\S)/u;
 export function noteStart(line,normal,view) {
   return line.size<normal*.93 && line.y<view[1]+(view[3]-view[1])*.45 && marker.test(line.text.trim());
 }
 
 // Footnotes are page-local even when the same symbol occurs in every
 // chapter. Resolve them before joining prose from adjacent printed pages.
-export function pageNotes(page,blocks,notes,escape) {
+export function pageNotes(page,blocks,notes,escape,storeNote) {
   const pending=notes.map(text=>({text,html:escape(text)}));
   while (blocks.length>1 && blocks.at(-1).note) {
     const mark=marker.exec(blocks.at(-1).text)[1];
-    if (/^\d/.test(mark) && !blocks.some(b=>b.html.includes("<sup>"+mark+"</sup>"))) break;
+    // An unpaired raised marker still identifies a note. Keep it separate
+    // without preventing earlier notes on the page from being linked.
+    if (!blocks.at(-1).raisedNote && /^\d/.test(mark) && !blocks.some(b=>b.html.includes("<sup>"+mark+"</sup>"))) break;
     pending.unshift(blocks.pop());
   }
   return pending.map(({text,html},i)=>{
-    const mark=marker.exec(text)?.[1];
-    const aside='<aside epub:type="footnote"';
-    const body='<p dir="auto">'+html;
-    const end='</p></aside>';
-    if (!mark || pending.filter(n=>marker.exec(n.text)?.[1]===mark).length!==1) return aside+'>'+body+end;
-    let source;
-    const token=/<sup>([\d*∗⁎†‡]+)<\/sup>|(?<=[\p{L}\p{N}»)])([*∗⁎†‡]+)(?=[\s.,;:!?)]|$)/gu;
+    const prefix=marker.exec(text), mark=prefix?.[1];
+    // Preserve unpaired captions without inventing destinations in the text.
+    const fallback='<aside style="font-size:85%;border-top:1px solid;margin-top:1em"><p dir="auto">'+html+'</p></aside>';
+    if (!mark || pending.filter(n=>marker.exec(n.text)?.[1]===mark).length!==1) return fallback;
+    const matches=[];
+    const token=/<sup>([\d*∗⁎†‡]+)<\/sup>|(?<=[\p{L}\p{N}»%‰).])\s*([*∗⁎†‡]+)(?=[\s.,;:!?)]|<\/h[1-6]>|$)/gu;
     for (const block of blocks) {
-      if (!block.text) continue;
+      if (!block.text && !block.heading) continue;
       for (const hit of block.html.matchAll(token)) {
         if ((hit[1] || hit[2])!==mark) continue;
-        if (source) return aside+'>'+body+end;
-        source={block,hit};
+        matches.push({block,hit});
       }
     }
-    if (!source) return aside+'>'+body+end;
-    const {block,hit}=source, key=page+"-"+(i+1);
-    const link='<sup><a epub:type="noteref" id="call-'+key+'" href="#note-'+key+'">'+mark+'</a></sup>';
+    // In OCR a broken word can also contain a stray star. Prefer an
+    // unambiguous superscript or a star directly beside punctuation.
+    const probable=matches.length>1 && notes.length ? matches.filter(({block,hit})=>
+      hit[1] || /[»)]/u.test(block.html[hit.index-1]) || /^[.,;:!?)]/u.test(block.html.slice(hit.index+hit[0].length))) : matches;
+    const key=page+"-"+(i+1);
+    if (probable.length!==1) {
+      // When OCR lost the call entirely, a signed editorial note still
+      // belongs to this page. Link at its end instead of guessing a word.
+      const end=blocks.findLast(b=>b.text);
+      if (notes.length && !matches.length && end && /прим\S{0,4}\s+(?:науч\.\s+)?(?:ред|автора|переводчика)/iu.test(text)) {
+        end.html+=" "+storeNote(key,html.slice(prefix[0].length));
+        return;
+      }
+      return fallback;
+    }
+    const {block,hit}=probable[0];
+    const link=storeNote(key,html.slice(prefix[0].length));
     block.html=block.html.slice(0,hit.index)+link+block.html.slice(hit.index+hit[0].length);
-    return aside+' id="note-'+key+'">'+body+' <a epub:type="backlink" href="#call-'+key+'">↩</a>'+end;
-  });
+  }).filter(Boolean);
 }

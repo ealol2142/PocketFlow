@@ -1,9 +1,9 @@
 // Runs on the uploading computer or phone. Each PDF page is processed once.
-import { getDocument, GlobalWorkerOptions, AnnotationMode } from "./pdf.min.mjs";
+import { getDocument, GlobalWorkerOptions, AnnotationMode, OPS } from "./pdf.min.mjs";
 import { bookContents, contentsBlock } from "./contents.mjs";
 import { scanChapters } from "./scan-chapters.mjs";
 import { readScanLayer } from "./scan-layer.mjs";
-import { mixedPage } from "./mixed-page.mjs";
+import { mixedPage, sectionPictures } from "./mixed-page.mjs";
 import { pageImage } from "./page-image.mjs";
 import { codeBlocks } from "./code-lines.mjs";
 import { joinLines } from "./word-breaks.mjs";
@@ -37,6 +37,10 @@ function inlineReference(line,item,previous) {
   if (!citationGroup.test(group) && !/^[*∗⁎†‡]+$/u.test(label)) return false;
   if (adjacent && citationSeparator.test(left.slice(-1))) return true;
   if (/\p{L}{2,}[\p{Pe}\p{Pf}"'.,:;!?…]*$/u.test(left)) return true;
+  // A note can follow an abbreviation, a percentage or a parenthesised
+  // identifier. Keep isolated mathematical expressions out of prose.
+  if (/^[*∗⁎†‡]+$/u.test(label) && /\p{L}{2,}/u.test(left) && /[\p{L}\p{N}%‰]$/u.test(left)) return true;
+  if (/\p{L}{2,}/u.test(left) && /(?:\p{L}{2,}\d+|\d+\.\d+)[)\]»]?$/u.test(left)) return true;
   // Technical identifiers can end in digits. A bare number raised to a
   // power does not qualify, even when its exponent is a known source.
   if (/(?:\b(?:RFC|IEN)\s*\d+|\b(?:IEEE\s+)?\d{3}(?:\.\d+)+|\b[A-Z]{2,}[a-z]?\d+)$/u.test(left)) return true;
@@ -55,7 +59,38 @@ function continuedReference(last,item,next) {
   return {text:"",x,y:base,size,right:x,dir:item.dir,runs:[],continuedCitation:true};
 }
 
-function linesFrom(items) {
+// PDF.js can omit discretionary hyphens from getTextContent while retaining
+// them in the painted glyphs. Only trust an unambiguous match in reading order.
+export function restoreSoftHyphens(lines,ops) {
+  const parts=[];
+  let found=false;
+  for (let i=0;i<ops.fnArray.length;i++) {
+    if (ops.fnArray[i]!==OPS.showText && ops.fnArray[i]!==OPS.showSpacedText) continue;
+    const glyphs=ops.argsArray[i]?.[0];
+    if (!Array.isArray(glyphs)) continue;
+    for (const glyph of glyphs) if (glyph?.unicode) {
+      parts.push(glyph.unicode);
+      if (glyph.unicode.includes("\u00ad")) found=true;
+    }
+  }
+  if (!found) return;
+  const compact=s=>s.normalize("NFKC").replace(/\s/gu,"");
+  const painted=compact(parts.join(""));
+  const plain=painted.replaceAll("\u00ad","");
+  const rows=lines.map(l=>compact(l.text).replaceAll("\u00ad",""));
+  const body=rows.join("");
+  let offset=plain.indexOf(body);
+  if (!body || offset<0 || offset!==plain.lastIndexOf(body)) return;
+  const breaks=new Set();
+  let removed=0;
+  for (const m of painted.matchAll(/\u00ad/gu)) breaks.add(m.index-removed++);
+  for (const [i,line] of lines.entries()) {
+    offset+=rows[i].length;
+    if (breaks.has(offset) && /\p{L}$/u.test(rows[i])) line.softHyphen=true;
+  }
+}
+
+function linesFrom(items,view) {
   const result = [];
   let line;
   let complex = false;
@@ -64,9 +99,25 @@ function linesFrom(items) {
     const [a,b,c,d,x,y] = item.transform;
     const size = Math.max(1, Math.hypot(c,d) || Math.hypot(a,b));
     if ((Math.abs(b) > size * 0.15 || a <= 0 || d <= 0 || item.dir === "ttb") && item.str.trim()) complex = true;
+    // The synthetic space after a superscript inherits its rise and size.
+    // It is not a baseline for the next word.
+    if (line?.refs?.has(line.runs.at(-1)) && !item.hasEOL && !item.str.trim()) {
+      line.text+=item.str;
+      continue;
+    }
     const continuation=!line && continuedReference(result.at(-1),item,items[i+1]);
     if (continuation) { line=continuation; result.push(line); }
     const reference=continuation || inlineReference(line,item,result.at(-2));
+    // At the foot of a page the raised number is printed first. Measure
+    // the line from the following text, keeping both glyph boxes intact.
+    if (view && line && !reference && /^\d{1,3}$/u.test(line.text.trim()) &&
+        line.y<view[1]+.45*(view[3]-view[1]) && line.size<.8*size &&
+        line.y-y>.15*size && line.y-y<.55*size && x-line.right>.2*size &&
+        x-line.right<2.4*size && /^\p{L}/u.test(item.str.trim())) {
+      line.noteMarker=line.runs.find(r=>r.str.trim());
+      line.y=y;
+      line.size=size;
+    }
     if (!reference && (!line || Math.abs(y-line.y)>size*0.55)) {
       line = {text:"",x,y,size,right:x,dir:item.dir,runs:[]}; result.push(line);
     }
@@ -112,19 +163,23 @@ function inlineText(text,refs) {
   return html+xml(text.slice(start));
 }
 
-function textBody(lines, words, page) {
+function medianSize(lines) {
   const sizes=lines.map(l=>l.size).sort((a,b)=>a-b);
-  const normal=sizes[Math.floor(sizes.length/2)] || 12;
+  return sizes[Math.floor(sizes.length/2)];
+}
+
+function textBody(lines, words, page, bodySize) {
+  const normal=medianSize(lines) || 12;
   const blocks=[];
   const refs=[];
-  let text="",last,entry,note;
+  let text="",last,entry,note,raisedNote;
   function finish() {
     if(text) {
       const html=inlineText(text,refs);
       if (entry) blocks.push({html:'<p dir="auto"><span id="bib-'+page.pageNumber+'-'+entry+'">'+html+'</span></p>'});
-      else blocks.push({text,html,note});
+      else blocks.push({text,html,note,raisedNote});
     }
-    entry=note=undefined;
+    entry=note=raisedNote=undefined;
     refs.length=0;
     text="";
   }
@@ -149,7 +204,7 @@ function textBody(lines, words, page) {
         const run = marker ? '<span style="position:relative">'+marker+xml(line.code)+'</span>' : xml(line.code);
         return (j && line.codeBlankBefore ? "\n" : "") + run;
       }).join("\n");
-      blocks.push({html:'<pre style="white-space:pre-wrap;'+(hasMarkers?'padding-left:2em':'')+'"><code>'+code+'</code></pre>'});
+      blocks.push({grid:listing.at(-1).codeGrid,html:'<pre style="white-space:pre-wrap;'+(hasMarkers?'padding-left:2em':'')+'"><code>'+code+'</code></pre>'});
       last=undefined;
       continue;
     }
@@ -160,11 +215,23 @@ function textBody(lines, words, page) {
     if(l.size>1.24*normal && value.length<160){
       finish(); blocks.push({heading:value,html:'<h2 dir="auto">'+xml(value)+'</h2>'});last=undefined;continue;
     }
-    const startsNote=!l.continuedCitation && noteStart(l,normal,page.view);
+    // A quantity at the start of a wrapped line inside a symbolic note
+    // should not become a separate numbered footnote.
+    const startsNote=!l.continuedCitation && noteStart(l,bodySize || normal,page.view) &&
+      !(note && /^\d/u.test(value) && (!/^\d/u.test(text) || (!l.noteMarker && /^\d{4}\s/u.test(value))));
+    // A wrapped note aligns with its text, not with the marker in the margin.
+    const hanging=last && ((note && Math.abs(l.size-last.size)<.1*l.size && l.x-last.x<2*l.size) ||
+      (/^[•◦▪]\s/u.test(last.text.trim()) && l.x-last.x<2.5*l.size));
+    // The final line of a centered quotation can have a large indent.
+    const centered=last && /^\p{Ll}/u.test(value) && /[\p{Ll},]$/u.test(text) &&
+      Math.abs(l.size-last.size)<.1*l.size && Math.abs((l.x+l.right)-(last.x+last.right))<l.size;
     if(l.entry || startsNote || (last && !entry && !l.continuedCitation && (Math.abs(last.y-l.y)>1.65*Math.max(normal,last.size,l.size) ||
-        l.x-last.x>normal*0.85 || /^([•◦▪]|\d{1,3}[.)])\s/.test(value)))) finish();
+        (!hanging && !centered && l.x-last.x>normal*0.85) || /^([•◦▪]|\d{1,3}[.)])\s/.test(value)))) finish();
     if (l.entry) entry=l.entry;
-    if (startsNote) note=true;
+    if (startsNote) {
+      note=true;
+      raisedNote=!!l.noteMarker;
+    }
     text=joinLines(text,value,words);
     if (l.refs) {
       const offset=text.length-value.length-(l.text.length-l.text.trimStart().length);
@@ -178,6 +245,7 @@ function textBody(lines, words, page) {
         } else refs.push([from,from+label.length]);
       }
     }
+    if (l.softHyphen && !text.endsWith("\u00ad")) text+="\u00ad";
     last=l;
   }
   finish();
@@ -221,7 +289,7 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
       const {renderPdfItem}=await import("./preview.mjs");
       const {number,photo,angle}=coverItem;
       const {thumb}=await renderPdfItem(pdf,number,photo,1872,angle);
-      onCover(new File([thumb],"cover.jpg",{type:"image/jpeg"}));
+      await onCover(new File([thumb],"cover.jpg",{type:"image/jpeg"}));
     }
     const {info,metadata}=await pdf.getMetadata();
     const name=file.name.replace(/\.pdf$/i,"");
@@ -234,17 +302,20 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
     const manifest=[], spine=[];
     const imagesSeen = new Map(), runningHeads = new Set(), words = new Set();
     const targetBytes = Math.max(24*1024, Math.min(112*1024, Math.ceil(file.size/pdf.numPages)));
-    let total=0, imagePages=0, layerPages=0, ocrPages=0, illustratedPages=0, fragmentPages=0, fragmentCount=0;
+    let total=0, imagePages=0, layerPages=0, ocrPages=0, illustratedPages=0, fragmentPages=0, fragmentCount=0, blankPages=0;
     const chapterStarts=new Map(), destinations=new Map(), redirects=new Map();
     const contents=await bookContents(pdf,chapterStarts,xml);
     const references=bibliography();
     let nextEntry;
     function writeChapter(n, title, content, view="") {
       references.record(n,content);
+      writeDocument("p"+n,title,content,view);
+    }
+    function writeDocument(id,title,content,view="",linear=true) {
       const body=strToU8(chapter(title,content,view));
-      zip["OEBPS/p"+n+".xhtml"]=body;
-      manifest.push('<item id="p'+n+'" href="p'+n+'.xhtml" media-type="application/xhtml+xml"/>');
-      spine.push('<itemref idref="p'+n+'"/>');
+      zip["OEBPS/"+id+".xhtml"]=body;
+      manifest.push('<item id="'+id+'" href="'+id+'.xhtml" media-type="application/xhtml+xml"/>');
+      spine.push('<itemref idref="'+id+'"'+(linear ? '' : ' linear="no"')+'/>');
       total+=body.length;
       checkSize();
     }
@@ -254,7 +325,7 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
       error.name = "EpubSizeLimit";
       throw error;
     }
-    const continuous=scanChapters({writeChapter,destinations,chapterStarts,redirects,escape:xml,words});
+    const continuous=scanChapters({writeChapter,destinations,chapterStarts,redirects,escape:xml,words,contents});
     const edits=new Map();
     for (const [key,angle] of Object.entries(pdfTurns)) {
       const [number,photo]=key.split(":").map(Number);
@@ -263,7 +334,10 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
       if (!edits.has(number)) edits.set(number,new Map());
       edits.get(number).set(photo,angle);
     }
+    let previousBlock;
     for(let n=1;n<=pdf.numPages;n++){
+      const prior=previousBlock;
+      previousBlock=undefined;
       onProgress(n,pdf.numPages);
       const page=await pdf.getPage(n);
       try{
@@ -276,13 +350,33 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
         if(mode!=="images" && !turns){
           const text=await page.getTextContent({includeMarkedContent:mode==="text"});
           const ops=await page.getOperatorList({annotationMode:AnnotationMode.ENABLE});
+          // Keep physical page numbers for matching the printed contents.
+          // Never drop an outline target, a manually edited page, or the
+          // entire spine of an otherwise empty document.
+          if (mode==="text" && !text.items.some(r=>r.str?.trim()) && !contents.hasDestination(n) &&
+              (n<pdf.numPages || n>blankPages+imagePages+1)) {
+            if (!ops.fnArray.length) { blankPages++; continue; }
+            // The reader installs this exact sheet as its own cover page.
+            // Do not add another copy preceded by OCR of the cover artwork.
+            if (n===1 && coverItem?.number===1 && coverItem.photo===-1) { imagePages++; continue; }
+          }
           print=printMargins(text.items,page,n,runningHeads,ops);
-          const {lines,complex}=linesFrom(print ? print.items : text.items);
-          contents.mark(n,lines,print?.ruled?.head?.str);
+          if (print && prior) {
+            print.previousGrid=prior.grid;
+            print.introducesCode=!prior.note && /[:：]$/u.test(prior.text || "");
+          }
+          const {lines,complex}=linesFrom(print ? print.items : text.items,page.view);
+          restoreSoftHyphens(lines,ops);
+          // Measure prose before splitting around illustrations. A fragment
+          // containing only footnotes has no body type to compare against.
+          const proseLines=lines.filter(l=>!l.noteMarker && l.text.replace(/[^\p{L}]/gu,"").length>=24);
+          const bodySize=medianSize(proseLines.filter(l=>l.y>page.view[1]+.45*(page.view[3]-page.view[1]))) ||
+            medianSize(proseLines);
           // Learn spellings from intact words only, scoped to this conversion.
           for (const l of lines) {
             if (words.size>=60000) break;
-            for (const [word] of l.text.matchAll(/\p{L}+(?:[-‐]\p{L}+)*/gu)) {
+            const prose=l.text.replace(/(?:https?:\/\/|www\.)\S+/giu," ");
+            for (const [word] of prose.matchAll(/\p{L}+(?:[-‐]\p{L}+)*/gu)) {
               if (word.length>=4 && word.length<=64) words.add(word.toLowerCase().replaceAll("‐","-"));
             }
           }
@@ -290,9 +384,10 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
           if (chars && !chars.includes("�") && !complex) {
             const annotations = await page.getAnnotations({intent:"display"});
             if (annotations.length === 0) {
-              if (codeBlocks(lines,text.styles,page) && canReflowPage(page,ops,lines,print)) {
+              if (codeBlocks(lines,text.styles,page,print) && canReflowPage(page,ops,lines,print)) {
+                contents.mark(n,lines,print?.ruled?.head?.str);
                 nextEntry=markEntries(lines,print?.ruled?.head?.str,expected);
-                content = textBody(lines,words,page);
+                content = textBody(lines,words,page,bodySize);
               }
             }
           }
@@ -308,18 +403,21 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
               if (scan.paragraphs.length) ocrPages++;
             } else if (scan?.paragraphs?.length) layerPages++;
             else if (!scan && chars && (await page.getAnnotations({intent:"display"})).every(a=>a.subtype==="Link" && !a.hasAppearance)) {
-              const blocks=await mixedPage(page,ops,lines,text.styles,print);
+              contents.mark(n,lines,print?.ruled?.head?.str);
+              const blocks=await mixedPage(page,ops,lines,text.styles,print) ||
+                await sectionPictures(page,lines,print);
               const count=blocks?.filter(b=>b.image).length;
               // Leave space in the reader's ZIP index for all remaining pages.
               if (blocks && fragmentCount+count<=8000) {
                 if (!count) nextEntry=markEntries(blocks[0].lines,print?.ruled?.head?.str,expected);
                 content=blocks.flatMap((block,i)=>{
-                  if (block.lines) return textBody(block.lines,words,page);
+                  if (block.lines) return textBody(block.lines,words,page,bodySize);
                   const stored=registerImage(zip,manifest,imagesSeen,block.image,n+"-"+i);
                   total+=stored.added;
-                  return {html:'<figure style="margin:0.35em 0"><img src="'+stored.name+'" style="width:100%;height:auto" alt="Фрагмент страницы '+n+'"/></figure>'};
+                  return {section:block.section,html:'<figure style="margin:0.35em 0"><img src="'+stored.name+'" style="width:100%;height:auto" alt="Фрагмент страницы '+n+'"/></figure>'};
                 });
-                if (count) fragmentPages++;
+                if (count===blocks.length) imagePages++;
+                else if (count) fragmentPages++;
                 fragmentCount+=count;
               }
             }
@@ -343,11 +441,17 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
           }
         }
         if (hasScanText) continuous.add(n,scan,illustration);
-        else if (content) continuous.addBlocks(n,content);
+        else if (content) {
+          previousBlock=content.at(-1);
+          continuous.addBlocks(n,content);
+        }
         checkSize();
       }finally{page.cleanup();}
     }
     continuous.flush();
+    for (const file of continuous.noteFiles) {
+      writeDocument(file.id,"Примечания",'<h1>Примечания</h1>'+file.blocks.join("\n"),"",false);
+    }
     total+=references.link(zip);
     checkSize();
     // Independent imports may have different text, artwork and reading progress.
@@ -365,7 +469,7 @@ export async function convert(file,{pages=false,mode=pages ? "images" : "text",t
     checkSize();
     zip["OEBPS/book.opf"]=strToU8(header+'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">'+xml(id)+'</dc:identifier><dc:title>'+xml(title)+'</dc:title><dc:language>'+xml(language)+'</dc:language>'+(author?'<dc:creator>'+xml(author)+'</dc:creator>':'')+(isbn?'<dc:identifier>'+xml(isbn)+'</dc:identifier>':'')+'<meta property="dcterms:modified">'+new Date().toISOString().replace(/\.\d{3}Z$/,"Z")+'</meta>'+(imagePages===pdf.numPages?'<meta property="rendition:layout">pre-paginated</meta>':'')+'</metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'+manifest.join("")+'</manifest><spine toc="ncx">'+spine.join("")+'</spine></package>');
     const packed=zipSync(zip,{level:6});
-    onResult({totalPages:pdf.numPages, textPages:pdf.numPages-imagePages, layerPages,ocrPages,illustratedPages,fragmentPages,imagePages});
+    onResult({totalPages:pdf.numPages, textPages:pdf.numPages-imagePages-blankPages, layerPages,ocrPages,illustratedPages,fragmentPages,imagePages,blankPages});
     return new File([packed],(name||"Книга")+".epub",{type:"application/epub+zip"});
   }catch(err){
     if(err?.name==="PasswordException") throw new Error("PDF требует пароль. Для подготовки выберите доступную копию или отправьте PDF без изменений.");

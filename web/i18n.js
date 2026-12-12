@@ -282,6 +282,7 @@ const i18n = (() => {
     "С текстом — ": "Pages with text — ",
     "из них со снимком — ": "including pages with snapshots — ",
     "только изображением — ": "image-only pages — ",
+    "пропущено пустых страниц — ": "blank pages skipped — ",
     "Распознано с помощью OCR — ": "Pages recognized with OCR — ",
     "Папка назначения: ": "Destination folder: ",
     "В очереди": "Queued",

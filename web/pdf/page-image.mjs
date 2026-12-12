@@ -163,17 +163,21 @@ function clearMargins(ctx,viewport,ruled) {
   if (!ruled) return;
   const {width,height}=ctx.canvas;
   function clear(rule,label,above) {
-    const [,,,,x,y]=label.transform;
-    const [left,base]=viewport.convertToViewportPoint(x,y);
     const pos=viewport.convertToViewportPoint(0,rule.pos)[1];
-    const unit=viewport.scale, pad=Math.ceil(1.5*unit), em=unit*label.height;
-    const start=above ? 0 : Math.floor(pos)-pad, end=above ? Math.ceil(pos)+pad : height;
+    const unit=viewport.scale, pad=Math.ceil(1.5*unit);
+    const bounds=(label.row || [label]).map(r=>{
+      const [left,base]=viewport.convertToViewportPoint(r.transform[4],r.transform[5]);
+      const em=unit*r.height;
+      return [left-em*.25,base-em,left+unit*r.width+em*.25,base+.3*em];
+    });
+    const start=above ? 0 : Math.floor(pos)-pad;
+    const end=above ? Math.ceil(Math.max(pos,...bounds.map(b=>b[3])))+pad : height;
     if (start<0 || end>height || end<=start) return;
     const pixels=ctx.getImageData(0,start,width,end-start).data;
     for (let j=start;j<end;j++) {
       if (Math.abs(j+.5-pos)<pad) continue;
       for (let i=0;i<width;i++) {
-        if (i>=left-em*.25 && i<=left+unit*label.width+em*.25 && j>=base-em && j<=base+.3*em) continue;
+        if (bounds.some(b=>i>=b[0] && i<=b[2] && j>=b[1] && j<=b[3])) continue;
         const k=((j-start)*width+i)*4;
         if (pixels[k]<247 || pixels[k+1]<247 || pixels[k+2]<247) return;
       }

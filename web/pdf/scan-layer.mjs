@@ -369,8 +369,17 @@ export async function readScanLayer(page, textItemsOrContent, ops) {
   const normal=quantile(lines.map(l=>l.size).sort((a,b)=>a-b),.5);
   for (let i=kept.length-1; i>0; i--) {
     const r=kept[i].first;
-    if (!r || !/^\s*[∗⁎*]+\s*\S/u.test(kept[i].s) || r.y<viewport.height*.5 ||
-        (r.size>=normal*.98 && r.y<viewport.height*.78)) break;
+    if (!r || r.y<viewport.height*.5 || (r.size>=normal*.98 && r.y<viewport.height*.75)) break;
+    const mark=paragraphs[i].match(/^([∗⁎*+]{1,4}|•)\s+(?=\S)/u)?.[1];
+    if (!mark) break;
+    // OCR sometimes reads a star as a bullet or plus. Require a matching
+    // call above, and distinguish a translator's credit from a list item.
+    if (/[+•]/u.test(mark)) {
+      if (mark==="•" ? !/прим\S{0,5}\s+(?:переводчика|ред|автора)/iu.test(paragraphs[i]) : !mark.includes("*")) break;
+      const call="*".repeat(mark.length);
+      if (!paragraphs.slice(0,i).some(s=>Array.from(s.matchAll(/\*+/g)).some(m=>m[0]===call))) break;
+      paragraphs[i]=call+paragraphs[i].slice(mark.length);
+    }
     trailingNoteCount++;
   }
   if (!paragraphs.length || (paragraphs.length===1 && /^[\s\p{P}\p{S}]*\d{1,4}[\s\p{P}\p{S}]*$/u.test(paragraphs[0]))) return {needsOCR:true};

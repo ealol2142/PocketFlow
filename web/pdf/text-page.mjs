@@ -43,6 +43,20 @@ function safeGState(key, value) {
     (key === "TR" && !value) || ["LC", "LJ", "ML", "D", "RI", "FL"].includes(key);
 }
 
+// An empty optional Form is sometimes attached to every page. Its local
+// transforms cannot change the page. Never extract optional text or art.
+function emptyOptionalForm(ops,start) {
+  if (ops[start]!==OPS.paintFormXObjectBegin) return 0;
+  let depth=0;
+  for (let i=start+1;i<ops.length;i++) {
+    if (ops[i]===OPS.save) depth++;
+    else if (ops[i]===OPS.restore && depth) depth--;
+    else if (ops[i]===OPS.paintFormXObjectEnd && !depth && ops[i+1]===OPS.endMarkedContent) return i+1;
+    else if (ops[i]!==OPS.transform) break;
+  }
+  return 0;
+}
+
 export function canReflowPage(page, ops, lines, print, artwork = null) {
   const printPrefix=print?.prefix || [];
   const view = page.view;
@@ -52,15 +66,18 @@ export function canReflowPage(page, ops, lines, print, artwork = null) {
   if (!artwork && lines.some(l => l.code === undefined &&
       /[=∑∏∫√∮∂∇≠≈≤≥]/u.test(l.text.replace(/\b(?:www\.|https?:\/\/)\S+/giu,"")))) return false;
   const hasRunBounds = lines.every(l => l.bounds);
-  const hasProse = lines.some(l => l.text.trim().length >= 32);
+  const titleOnly = lines[0].sectionHeading?.length===lines.length &&
+    lines.every(l=>l.sectionHeading===lines[0].sectionHeading);
+  const hasProse = titleOnly || lines.some(l => l.text.trim().length >= 32);
   let state = {matrix:[1,0,0,1,0,0], lineWidth:1, luma:0};
   const stack = [];
+  const forms = [];
   // A tinted box is a background only when the preceding paint consists
   // entirely of the identified margins, both outside the box.
   const prefixText=printPrefix.map(item=>item.str).join("").replace(/\s/gu,"");
   let paintedPrefix="", inPrefix=printPrefix.length>0;
   const rulePositions = [];
-  let clipping = false, drewText = false;
+  let clipping = false, drewText = false, figureDepth=0;
   // Pale or clipped glyphs must stay in their original rendering. Match the
   // paint stream exactly to the extracted rows before trusting any positions.
   const compact=s=>s.normalize("NFKC").replace(/[\s\u00ad]/gu,"");
@@ -69,8 +86,28 @@ export function canReflowPage(page, ops, lines, print, artwork = null) {
 
   for (let i = 0; i < ops.fnArray.length; i++) {
     const op = ops.fnArray[i], args = ops.argsArray[i];
+    if (figureDepth && op===OPS.endMarkedContent) figureDepth--;
     if (plain.has(op)) continue;
     switch (op) {
+      // Repeated page furniture is often stored as a full-sheet Form
+      // XObject. Inspect all its operations with their own graphics state.
+      // A transformed or cropped form still needs the original rendering.
+      case OPS.paintFormXObjectBegin: {
+        const [matrix,bounds]=args;
+        const identity=[1,0,0,1,0,0];
+        if (clipping || !state.matrix.every((v,j)=>v===identity[j]) ||
+            (matrix && !matrix.every((v,j)=>v===identity[j])) ||
+            !bounds || !bounds.every((v,j)=>Math.abs(v-view[j])<.01)) return false;
+        forms.push({state,depth:stack.length});
+        state={...state};
+        break;
+      }
+      case OPS.paintFormXObjectEnd: {
+        const form=forms.pop();
+        if (!form || clipping || stack.length!==form.depth) return false;
+        state=form.state;
+        break;
+      }
       case OPS.save: stack.push({...state}); break;
       case OPS.restore:
         if (!stack.length) return false;
@@ -104,14 +141,24 @@ export function canReflowPage(page, ops, lines, print, artwork = null) {
         break;
       }
       case OPS.beginMarkedContent:
-      case OPS.beginMarkedContentProps:
-        if (/^(OC|Table|TR|TD|TH|Figure|Formula)$/.test(args[0]?.name ?? args[0])) return false;
+      case OPS.beginMarkedContentProps: {
+        const tag=args[0]?.name ?? args[0];
+        if (tag==="OC" && !clipping) {
+          const end=emptyOptionalForm(ops.fnArray,i+1);
+          if (end) { i=end; break; }
+        }
+        if (/^(OC|Table|TR|TD|TH|Formula)$/.test(tag)) return false;
+        // A tagged image can share a page with prose. Preserve a figure
+        // containing text as a whole rather than reflowing its labels.
+        if (tag==="Figure" && !artwork) return false;
+        if (figureDepth || tag==="Figure") figureDepth++;
         break;
+      }
       case OPS.showText:
       case OPS.showSpacedText:
       case OPS.nextLineShowText:
       case OPS.nextLineSetSpacingShowText:
-        if (clipping) return false;
+        if (clipping || figureDepth) return false;
         if (artwork) {
           const glyphs=args.at(-1);
           if (!Array.isArray(glyphs)) return false;
@@ -151,7 +198,19 @@ export function canReflowPage(page, ops, lines, print, artwork = null) {
         const [paint,[path],bbox] = args;
         if (!clipping && paint === OPS.endPath) break;
         const matrix = state.matrix;
-        if (!bbox || matrix[1] !== 0 || matrix[2] !== 0) return false;
+        if (!bbox) return false;
+        if (matrix[1]!==0 || matrix[2]!==0) {
+          // A tilted line or arrow belongs to the diagram. Its vertical
+          // extent can be bounded without extracting anything from it.
+          if (!artwork || clipping) return false;
+          const ys=[];
+          for (const x of [bbox[0],bbox[2]]) for (const y of [bbox[1],bbox[3]])
+            ys.push(matrix[1]*x+matrix[3]*y+matrix[5]);
+          const pad=Math.abs(state.lineWidth)*Math.hypot(matrix[1],matrix[3])+.5;
+          if (!ys.every(Number.isFinite) || !Number.isFinite(pad)) return false;
+          artwork.push([Math.min(...ys)-pad,Math.max(...ys)+pad]);
+          break;
+        }
         const box = [Infinity,Infinity,-Infinity,-Infinity];
         Util.axialAlignedBoundingBox(bbox,matrix,box);
         const rect = isRectangle(path);
@@ -181,6 +240,12 @@ export function canReflowPage(page, ops, lines, print, artwork = null) {
         // horizontal bands entirely clear of graphical paint.
         if (artwork) {
           const pad=fill ? 0 : Math.abs(state.lineWidth*matrix[3])/2+.5;
+          // A dotted rule may separate a chapter number from its title.
+          // It is decoration only when both lines match one known heading.
+          if (paint===OPS.stroke && (path?.length===6 || path?.length===12) && path[0]===0 && path[3]===1 &&
+              box[1]===box[3] && box[2]-box[0]>.6*width && pad<4 &&
+              lines.some((l,j)=>l.sectionHeading && lines[j+1]?.sectionHeading===l.sectionHeading &&
+                l.y-.2*l.size>box[3]+pad && lines[j+1].y+lines[j+1].size<box[1]-pad)) break;
           artwork.push([box[1]-pad,box[3]+pad]);
           break;
         }
@@ -199,7 +264,11 @@ export function canReflowPage(page, ops, lines, print, artwork = null) {
         if (!hasProse || rulePositions.length >= 5 || thickness > 1.6 || box[2]-box[0] < minWidth) return false;
         // Rules may start beside a section title. Keep strokes crossing even
         // one word, closely ruled table rows and fraction bars in the image.
-        if (textBoxes.some(b => b[0] <= box[2] && b[2] >= box[0] && b[1] <= box[3] && b[3] >= box[1])) return false;
+        // A rule above a verified part title may fall within the extra
+        // ascent padding. Check the actual runs, including raised glyphs.
+        const aboveTitle = titleOnly && lines.every(l=>l.runs.every(r=>
+          !r.str.trim() || (r.transform[1]===0 && r.transform[5]+r.height<box[1])));
+        if (!aboveTitle && textBoxes.some(b => b[0] <= box[2] && b[2] >= box[0] && b[1] <= box[3] && b[3] >= box[1])) return false;
         if (rulePositions.some(other => Math.abs(other-y) < height*.04)) return false;
         if (interior && hasStackedTerms(lines,box,y)) return false;
         rulePositions.push(y);
@@ -221,5 +290,5 @@ export function canReflowPage(page, ops, lines, print, artwork = null) {
       start=end;
     }
   }
-  return drewText && !clipping;
+  return drewText && !clipping && !figureDepth && !forms.length;
 }

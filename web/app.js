@@ -1398,6 +1398,7 @@ async function preparePdfUpload(job, row, status, progress) {
     if (stats.fragmentPages) counts.push(t("с фрагментами страниц — ") + stats.fragmentPages);
     if (stats.illustratedPages) counts.push(t("из них со снимком — ") + stats.illustratedPages);
     if (stats.imagePages) counts.push(t("только изображением — ") + stats.imagePages);
+    if (stats.blankPages) counts.push(t("пропущено пустых страниц — ") + stats.blankPages);
     row.append(el("p","help",counts.join(", ") + "."));
     if (stats.ocrPages) row.append(el("p","help",t("Распознано с помощью OCR — ") + stats.ocrPages + "."));
   }

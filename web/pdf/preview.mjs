@@ -62,18 +62,52 @@ function paintPicture(canvas,page,ref,edge,angle) {
   if (!bitmap) source.width=source.height=0;
 }
 
+// Recognize a printer's wrap only when the spine repeats the large title
+// on a clearly identifiable front panel. Ordinary landscape pages keep
+// their original size. The full wrap is preserved in the book itself.
+export function frontCoverBox(view,items) {
+  const [x0,y0,x1,y1]=view,w=x1-x0,h=y1-y0,mid=x0+w/2;
+  if (w<1.2*h || w>1.95*h) return null;
+  const key=s=>s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+  const titles=["",""], sizes=[0,0];
+  let spine,em=0;
+  for (const item of items) {
+    if (!item.str?.trim()) continue;
+    const [a,b,c,d,x]=item.transform;
+    if (!a && !d && Math.abs(x-mid)<.065*w && item.width>.28*h &&
+        Math.abs(c)>.022*h && Math.abs(c)>em) {
+      spine=key(item.str);
+      em=Math.abs(c);
+    } else if (!b && !c && d>.055*h && Math.abs(x-mid)>.05*w) {
+      const side=Number(x>mid);
+      titles[side]+=key(item.str);
+      sizes[side]=Math.max(sizes[side],d);
+    }
+  }
+  if (!spine || spine.length<6) return null;
+  const [left,right]=titles.map((s,i)=>s.includes(spine) ? sizes[i] : 0);
+  if (Math.max(left,right)<=1.35*Math.min(left,right)) return null;
+  const gutter=Math.min(.09*w,em*.72);
+  return right>left ? [mid+gutter,y0,x1,y1] : [x0,y0,mid-gutter,y1];
+}
+
 // Render the selected source again at cover resolution during conversion.
 export async function renderPdfItem(pdf,number,photo=-1,edge=420,angle=0) {
   const page=await pdf.getPage(number);
   const canvas=document.createElement("canvas");
   try {
     const box=page.getViewport({scale:1});
-    const scale=(photo<0 ? edge : 48)/Math.max(box.width,box.height);
+    const jacket=number===1 && photo===-1 && !page.rotate && box.width>=1.2*box.height &&
+      frontCoverBox(page.view,(await page.getTextContent()).items);
+    const scale=(photo<0 ? edge : 48)/(jacket ? box.height : Math.max(box.width,box.height));
     const viewport=page.getViewport({scale,rotation:(page.rotate+angle)%360});
-    canvas.width=Math.max(1,Math.round(viewport.width));
-    canvas.height=Math.max(1,Math.round(viewport.height));
+    const [x,y]=jacket ? viewport.convertToViewportPoint(jacket[0],jacket[1]) : [0,0];
+    const [r,b]=jacket ? viewport.convertToViewportPoint(jacket[2],jacket[3]) : [viewport.width,viewport.height];
+    canvas.width=Math.max(1,Math.round(Math.abs(r-x)));
+    canvas.height=Math.max(1,Math.round(Math.abs(b-y)));
+    const transform=jacket ? [1,0,0,1,-Math.min(x,r),-Math.min(y,b)] : undefined;
     // Rendering resolves the asynchronous image references in page.objs.
-    await page.render({canvas,canvasContext:canvas.getContext("2d"),viewport,background:"#fff"}).promise;
+    await page.render({canvas,canvasContext:canvas.getContext("2d"),viewport,transform,background:"#fff"}).promise;
     const refs=await pagePictures(page);
     if (photo>=0) paintPicture(canvas,page,refs[photo].ref,edge,angle);
     // Bound the thumbnail decoder's work on photo-heavy PDF covers. Keep

@@ -106,6 +106,7 @@ EPUB rotation supports JPEG, PNG and static GIF up to 8 MiB and 8 megapixels per
 - **Rotate in book** appears after you rotate a preview. It applies the angle to that page or all uses of that image on the page. **Reset in book** removes the correction. A corrected page is saved as a snapshot so its orientation survives conversion. You can still change the text size on other reflowable pages.
 - **Set as cover** uses the preview and its current rotation for the cover. You can choose a cover independently of corrections in the book. Check its thumbnail and source in the upload form. **Clear selection** removes the cover choice.
 - A PDF starts with **No cover selected**. PocketFlow renders the chosen cover at up to 1872 pixels on its long edge and reduces large JPEGs for the Home preview. Uploading the original PDF preserves its contents.
+- If the first page shows the back cover, spine and front cover together, PocketFlow checks the title on the spine to identify the front panel. Check the preview before selecting it.
 
 You can also upload a JPEG or PNG or search Apple Books or Open Library. Searches send the query to the selected catalog. Select a result before saving.
 
@@ -114,8 +115,10 @@ You can also upload a JPEG or PNG or search Apple Books or Open Library. Searche
 **Reading a converted PDF**
 
 - Paragraphs can continue across the original page boundaries. PocketFlow joins words split at line endings and removes recognized running headers, page numbers and rules. It divides long chapters into smaller files at section or paragraph boundaries.
-- In a PDF with bookmarks, PocketFlow matches them to headings and links matching entries in the printed contents. Use the reader’s contents menu or tap an entry at the front of the book. Sections on the same PDF page can have separate destinations.
-- Tap a linked footnote or citation number to open the note or bibliography entry. Tap **↩** to return. When several passages cite the same source, the return links are numbered.
+- For code examples, PocketFlow measures indentation from the positions of the characters. If a listing continues on a facing page, it can use the new margin to keep the same indentation. Where the alignment is unclear, PocketFlow keeps an image of the example.
+- Use the reader’s contents menu or tap a linked entry at the front of the book. PocketFlow matches PDF bookmarks to headings. If there are no bookmarks, it checks the printed contents against the headings in the book. Sections on the same PDF page can have separate destinations.
+- PocketFlow moves matched footnotes to a separate notes section. Tap a number such as **[3]** to read a note, then tap **↩** to return to the passage. A caption without a matching reference stays next to the illustration.
+- Tap a linked citation number to open the bibliography entry. When several passages cite the same source, the return links are numbered.
 
 Results depend on the PDF’s text and structure. Scans and pages saved as images may have fewer links. To update an existing conversion, upload the original PDF again and save the EPUB under a different name. Keep the old copy if you want to retain its reading position and annotations.
 
