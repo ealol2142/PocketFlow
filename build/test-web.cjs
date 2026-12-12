@@ -32,6 +32,7 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
         {name:"Издание.epub",dir:false,path:"/Books/Издание.epub",size:1638400,modified:1769999999}
       ]},
       "/api/library":{status:"done"},
+      "/api/covers":{items:[{id:"apple:42",title:"Atlas",author:"A. Page",thumbnail:"/api/cover-thumbnail?id=apple:42"}]},
       "/api/epub":{title:"Название",author:"Автор",language:"ru",images:Array.from({length:8},(_,n)=>({
           key:"id"+n, mime:"image/png", name:"Art/"+n+".png",cover:n===0
         }))}
@@ -39,9 +40,11 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     assert.ok(data[path],path);
     return new Response(JSON.stringify(data[path]));
   };
+  w.pdfRenders=0;
   w.previewModule={openPdfPreview:async()=>({
     count:8,metadata:{title:"Test"},close:async()=>{},
     async render(number,photo) {
+      w.pdfRenders++;
       return {thumb:new w.Blob([String(number)]),photos:photo===-1 && number===2?1:0};
     }
   })};
@@ -63,6 +66,7 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   };
   w.eval(read("i18n.js")+"\n"+read("app.js")
     .replaceAll('import("/pdf/preview.mjs")','Promise.resolve(window.previewModule)')
+    .replaceAll('import("/pdf/local-metadata.mjs")','Promise.resolve(window.localMetadata)')
     .replaceAll('import("/pdf/prepare.mjs")','Promise.resolve(window.pdfConverter)')+
     "\nwindow.test = { chooseUpload, i18n, navigate };");
   await tick();
@@ -173,32 +177,59 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   for (const lang of ["en","ru","en"]) {
     q('[data-lang="'+lang+'"]').click();
     assert.equal(w.document.documentElement.lang,lang);
+    const before=w.pdfRenders;
     w.test.chooseUpload([new w.File(["example"],"Моя книга.pdf")],"/Books");
     assert.equal(q("#dialog-title").textContent,lang==="en" ? "Upload file" : "Загрузка файла");
     assert.equal(q("#start-upload").textContent,lang==="en" ? "Upload to reader" : "Загрузить на читалку");
     assert.equal(q(".book-filename").textContent,"Моя книга.pdf");
     assert.equal(q(".upload-settings").disabled,true);
     await tick();
-    assert.ok(q(".upload-book .current-cover img[src]"),"PDF cover must be visible before editing");
-    assert.equal(w.document.querySelectorAll(".upload-book .image-card").length,6);
-    assert.ok(q(".upload-book .pick-image").disabled);
-    if (lang==="en") assert.doesNotMatch(q(".pdf-preview").textContent,/[а-яё]/i);
+    const empty=lang==="en" ? "No cover selected" : "Обложка не выбрана";
+    assert.equal(w.pdfRenders,before,"No automatic thumbnail gallery");
+    assert.equal(q(".cover-slot .current-cover").textContent,empty);
+    assert.equal(q(".current-cover img[src]"),null);
+    assert.ok(q(".cover-slot .pdf-browse").matches(":disabled"));
     q('[data-key="enabled"]').click();
     await tick();
     assert.equal(q(".upload-settings").disabled,false);
-    q(".upload-book .pdf-parts").click();
+    assert.equal(w.pdfRenders,before);
+    q(".pdf-browse").click();
     await tick();
-    assert.equal(w.document.querySelectorAll(".upload-book .image-card").length,1);
-    q(".upload-book .image-turns button:last-child").click();
+    assert.ok(q("dialog.pdf-preview[open]"));
+    assert.equal(q(".upload-book .image-card"),null);
+    assert.equal(w.document.querySelectorAll(".pdf-preview .image-card").length,6);
+    if (lang==="en") assert.doesNotMatch(q(".pdf-preview").textContent,/[а-яё]/i);
+    q(".pdf-parts").click();
+    await tick();
+    assert.equal(w.document.querySelectorAll(".pdf-preview .image-card").length,1);
+    q(".image-turns button:last-child").click();
+    assert.equal(q(".chosen-cover").hidden,true,"Rotation alone is a preview");
+    q(".pick-image").click();
+    assert.ok(q("#dialog").open && !q(".pdf-preview[open]"));
+    assert.ok(q(".cover-slot .current-cover").hidden);
+    assert.match(q(".chosen-cover").textContent,lang==="en" ? /Page 2 · Image 1/ : /Страница 2 · Рисунок 1/);
     assert.equal(q(".chosen-cover img").style.transform,"rotate(90deg)");
+    q(".pdf-browse").click();
+    await tick();
+    assert.equal(q(".pick-image").getAttribute("aria-pressed"),"true");
+    q(".image-turns button:last-child").click();
     q(".pdf-back").click();
     await tick();
     q(".pdf-next").click();
     await tick();
-    assert.equal(w.document.querySelectorAll(".upload-book .image-card").length,2);
+    assert.equal(w.document.querySelectorAll(".pdf-preview .image-card").length,2);
+    q(".pdf-preview .modal-head button").click();
+    assert.equal(q(".chosen-cover img").style.transform,"rotate(90deg)");
+    assert.equal(q(".chosen-cover").hidden,false);
+    q('[data-key="mode"] input[value="original"]').click();
+    assert.equal(q(".chosen-cover").hidden,true);
+    assert.equal(q(".current-cover").hidden,false);
+    q('[data-key="mode"] input[value="prepare"]').click();
     assert.equal(q(".chosen-cover").hidden,false);
     q(".chosen-cover button").click();
     assert.equal(q(".chosen-cover").hidden,true);
+    assert.equal(q(".current-cover").hidden,false);
+    assert.equal(q(".current-cover").textContent,empty);
     assert.match(q(".upload-settings").textContent,lang==="en" ? /Reflowable text with OCR/ : /распознаванием сканов/);
     if (lang==="en") assert.doesNotMatch(q(".upload-settings").textContent.replaceAll("Моя книга",""),/[а-яё]/i);
     q("#cancel-upload").click();
@@ -327,15 +358,19 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   upload.test.chooseUpload([edited,original],"/Books");
   await tick();
   find('[data-key="enabled"]').click();
+  await tick();
   const fullTitle="Северный ветер. " + "Длинный подзаголовок ".repeat(5).trim();
   const titleField=find('.meta-fields input[name="title"]');
   titleField.value=fullTitle.normalize("NFD");
   find('.meta-fields input[name="author"]').value="Майя Орлова".normalize("NFD");
   titleField.dispatchEvent(new upload.Event("input",{bubbles:true}));
   assert.equal(find('[data-part="filename"]').textContent,"Майя Орлова — Северный ветер.epub");
+  find(".pdf-browse").click();
+  await tick();
   find(".pdf-parts").click();
   await tick();
   find(".image-turns button:first-child").click();
+  find(".pick-image").click();
   find("#start-upload").click();
   await tick();
   assert.equal(upload.converted.file,edited);
@@ -354,6 +389,42 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
   const received=await new Promise(resolve=>{fileReader.onload=()=>resolve(fileReader.result);fileReader.readAsText(second.data.get("file"));});
   assert.equal(received,"untouched");
   upload.close();
+  // Each book reports the source it will actually send, including no cover.
+  const sources=await page("en");
+  sources.localMetadata={readMetadata:async file=>file.name==="original.epub" ? {cover:new sources.Blob(["art"])} : {}};
+  sources.test.chooseUpload(["original.epub","local.pdf","catalog.pdf","clear.pdf"].map(name=>new sources.File(["x"],name)),"/Books");
+  const [embedded,local,catalog,clear]=Array.from(sources.document.querySelectorAll(".upload-book"),book=>s=>book.querySelector(s));
+  for (const get of [embedded,local,catalog,clear]) get('[data-key="enabled"]').click();
+  await tick();
+  assert.equal(embedded(".current-cover span").textContent,"Current cover");
+  assert.equal(embedded(".pdf-browse"),null);
+  const originalSrc=embedded(".current-cover img").src;
+  for (const get of [embedded,local,clear]) {
+    const file=get('input[name="local-cover"]');
+    Object.defineProperty(file,"files",{value:[new sources.File(["jpeg"],"art.jpg",{type:"image/jpeg"})]});
+    file.dispatchEvent(new sources.Event("change"));
+    assert.ok(get(".current-cover").hidden);
+    assert.equal(get(".chosen-cover small").textContent,"File · art.jpg");
+  }
+  embedded(".chosen-cover button").click();
+  assert.equal(embedded(".current-cover").hidden,false);
+  assert.equal(embedded(".current-cover img").src,originalSrc);
+  clear(".chosen-cover button").click();
+  assert.equal(clear(".current-cover").textContent,"No cover selected");
+  catalog(".catalog-controls button").click();
+  await tick();
+  catalog(".cover-card").click();
+  assert.equal(catalog(".chosen-cover small").textContent,"Apple Books · Atlas · A. Page");
+  assert.equal(sources.pdfRenders,0);
+  sources.document.querySelector("#start-upload").click();
+  await tick();
+  assert.equal(sources.uploads.length,4);
+  assert.equal(sources.uploads[0].data.has("cover"),false);
+  assert.equal(sources.uploads[1].data.get("cover").name,"art.jpg");
+  assert.equal(sources.uploads[2].data.get("coverId"),"apple:42");
+  assert.equal(sources.uploads[3].data.has("cover"),false);
+  assert.equal(sources.uploads[3].data.has("coverId"),false);
+  sources.close();
   // A file that fits at the root can have a long UTF-8 path in a nested folder.
   const seriesTitle="Основы Python (Библиотека разработчика)";
   const fullName="Иван Орлов — "+seriesTitle+".epub";
@@ -368,11 +439,15 @@ async function page(locale, saved, platform = "MacIntel", userAgent = "", reader
     client.test.chooseUpload([new client.File(["pdf"],"source.pdf")],folder);
     await tick();
     input('[data-key="enabled"]').click();
+    await tick();
     const field=input('.meta-fields input[name="title"]');
     field.value=title;
     input('.meta-fields input[name="author"]').value="Иван Орлов";
     field.dispatchEvent(new client.Event("input",{bubbles:true}));
+    input(".pdf-browse").click();
+    await tick();
     input(".image-card .pick-image").click();
+    assert.match(input(".chosen-cover").textContent,/Страница 1/);
     if (manual) {
       input('[data-key="naming"] input[value="custom"]').click();
       const name=input('[data-key="name"]');

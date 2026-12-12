@@ -97,7 +97,9 @@ For PDF conversions, **Author — Title** takes the destination folder into acco
 
 **Images and covers** · In **Files**, open an EPUB and scroll to **Cover**. Compare the existing cover with your selection. Browse embedded image files six at a time, enlarge an image, rotate it in 90° steps or select **Set as cover**. Select **Save copy** to keep the original book untouched.
 
-When uploading a PDF, the browser previews the first page and shows six pages at a time. Enter a page number to jump to it. Select **Images** on a page to browse individual embedded raster images. Vector graphics are visible on the page itself. Enable **Adapt book** and choose **EPUB** to use a page or image as the cover. Rotation applies only to the selected cover. The browser renders the selection again at up to 1872 pixels on the long edge for the final EPUB. Uploading the original PDF preserves its contents.
+For PDF uploads, enable **Adapt book** and choose **EPUB**. The **Cover** section shows **No cover selected** until you choose a page, a file or a catalog result. Use **Choose from PDF…** to open a separate window with six pages at a time. Enter a page number to jump to it, or select **Images** to browse individual raster images. Vector graphics are visible on the page itself.
+
+Rotate the preview if needed, then select **Set as cover**. Closing the window without confirming keeps your previous selection. Check the thumbnail and source under **Cover**, or use **Clear selection** to remove the choice. The browser renders the selected page or image at up to 1872 pixels on the long edge for the final EPUB. Uploading the original PDF preserves its contents.
 
 Rotation inside the book supports JPEG, PNG and static GIF up to 8 MiB and 8 megapixels per image. For other browser-readable images, rotation applies to the new cover only. Inline drawings inside chapter markup do not appear as separate files in the gallery.
 
