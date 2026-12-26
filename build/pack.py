@@ -1,19 +1,25 @@
-"""Package a PocketBook shell launcher and its two ELF executables in one .app."""
+"""Render the shared PocketBook launcher and pack the standalone .app."""
 
 import gzip
 import sys
 import tarfile
 from pathlib import Path
 
-MARKER = b"@PAYLOAD@"
+BUILD = Path(__file__).resolve().parent
+PROGRAMS = b"# @PROGRAMS@"
+OFFSET = b"@PAYLOAD@"
 
 
-def launcher():
-    header = Path(__file__).with_name("launcher.sh").read_bytes()
-    if not header.endswith(b"exit 0\n") or header.count(MARKER) != 1:
-        raise ValueError("Expected a complete launcher with one payload offset")
+def launcher(build=BUILD, *, market=False):
+    header = (build / "launcher.sh").read_bytes()
+    if not header.endswith(b"exit 0\n") or header.count(PROGRAMS) != 1:
+        raise ValueError("Expected a complete launcher with one program loader")
+    loader = build / "templates" / ("market.sh" if market else "standalone.sh")
+    header = header.replace(PROGRAMS, loader.read_bytes().rstrip())
+    if header.count(OFFSET) != (0 if market else 1):
+        raise ValueError("Only the standalone launcher needs one payload offset")
     first_line = header.count(b"\n") + 1
-    return header.replace(MARKER, str(first_line).encode("ascii"))
+    return header.replace(OFFSET, str(first_line).encode("ascii"))
 
 
 def pack(ui, server, output):

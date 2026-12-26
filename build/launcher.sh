@@ -37,8 +37,10 @@ display_report() {
     if [ -z "$owned_pid" ]; then sleep 3; fi
 }
 
-if ! (tail -n +@PAYLOAD@ "$0" | gzip -dc | (cd "$run" && tar -xf -)) ||
-   ! chmod 700 "$run/PocketFlowUI.app" "$run/server"; then
+POCKETFLOW_SETUP_MENU=0
+# @PROGRAMS@
+
+if ! load_programs || ! chmod 700 "$run/PocketFlowUI.app" "$run/server"; then
     prepare_pages && printf '%s\n' 'PocketFlow: повреждена загрузка, либо недостаточно места во временной памяти.' 'PocketFlow could not unpack. Check storage or download again.' > "$report" && display_report
     exit 1
 fi
@@ -55,10 +57,6 @@ case "$1" in
         ;;
 esac
 
-# The standalone download registers the same shortcut as the PBI installer.
-# PFStart.app and renamed copies leave the Applications menu untouched.
-POCKETFLOW_SETUP_MENU=0
-if [ "${0##*/}" = "PocketFlow.app" ]; then POCKETFLOW_SETUP_MENU=1; fi
 export POCKETFLOW_SETUP_MENU
 "$run/PocketFlowUI.app" >"$run/native.log" 2>&1 &
 owned_pid=$!

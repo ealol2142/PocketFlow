@@ -98,17 +98,19 @@ jobs:
         with:
           name: pocketflow-${{ github.run_id }}
           path: dist
-      - name: Publish and verify the installer, Wi-Fi ZIP and checksums
+      - name: Publish and verify the installer, Wi-Fi and Market ZIPs and checksums
         working-directory: dist
         shell: bash
         run: |
           test "$(git rev-parse --verify "refs/tags/$TAG^{commit}")" = "$COMMIT"
           sha256sum --check SHA256SUMS
+          market=PocketFlow-PocketBook-Market.zip
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release view "$TAG" --json isDraft --jq '.isDraft == false' | grep -Fx true
           else
             assets=(PocketFlow-WiFi.zip SHA256SUMS)
             if [[ -f PocketFlow.pbi ]]; then assets+=(PocketFlow.pbi); fi
+            if [[ -f "$market" ]]; then assets+=("$market"); fi
             gh release create "$TAG" --verify-tag --title "PocketFlow ${TAG#v}" \
               --notes-file notes.md "${assets[@]}"
           fi
@@ -119,6 +121,11 @@ jobs:
             gh release download "$TAG" -p PocketFlow.pbi
             test -s PocketFlow.pbi
             unzip -p PocketFlow-WiFi.zip PocketFlow.pbi | cmp - PocketFlow.pbi
+          fi
+          # Tags predating the Market builder have no Market checksum.
+          if [[ -f "../$market" ]]; then
+            grep -F "  $market" SHA256SUMS
+            gh release download "$TAG" -p "$market"
           fi
           sha256sum --check SHA256SUMS
           gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

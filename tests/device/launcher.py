@@ -2,6 +2,7 @@
 
 import os
 import runpy
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -28,6 +29,7 @@ with TemporaryDirectory() as temporary:
     launcher = launcher.replace('"$run/server" -desktop-icon', 'sh "$run/server" -desktop-icon')
     (root / "launcher.sh").write_text(launcher)
     (root / "pack.py").write_bytes((build / "pack.py").read_bytes())
+    shutil.copytree(build / "templates", root / "templates")
     (root / "ui").write_text(
         '#!/bin/sh\necho "$POCKETFLOW_SETUP_MENU" > "$TEST_DIR/setup"\n[ "$CASE" = native ]\n'
     )
@@ -63,14 +65,16 @@ echo "$1" > "$TEST_DIR/path"
 """)
     viewer.chmod(0o700)
     # Broken launcher templates must fail even when Python runs with -O.
-    (root / "launcher.sh").write_text(launcher.replace("@PAYLOAD@", "0"))
+    standalone = root / "templates" / "standalone.sh"
+    loader = standalone.read_text()
+    standalone.write_text(loader.replace("@PAYLOAD@", "0"))
     invalid = subprocess.run(
         [sys.executable, "-O", "pack.py", "ui", "server", "invalid.app"],
         cwd=root,
         capture_output=True,
     )
     assert invalid.returncode != 0 and not (root / "invalid.app").exists()
-    (root / "launcher.sh").write_text(launcher)
+    standalone.write_text(loader)
     subprocess.run([sys.executable, "pack.py", "ui", "server", "app"], cwd=root, check=True)
     # Only the canonical app requests registration when starting the worker.
     subprocess.run(
@@ -142,3 +146,27 @@ echo "$1" > "$TEST_DIR/path"
             )
         else:
             assert not (root / "seen").exists()
+
+    # Market installs one launcher and two private files. It manages its own menu.
+    market = root / "market reader" / "applications"
+    binaries = market / ".pocketflow"
+    binaries.mkdir(parents=True)
+    program = market / "PocketFlow.app"
+    render = runpy.run_path(str(root / "pack.py"))["launcher"]
+    program.write_bytes(render(market=True))
+    (binaries / "ui").write_text(
+        '#!/bin/sh\nset -eu\ntest "$POCKETFLOW_SETUP_MENU" = 0\n'
+        'test -x "$POCKETFLOW_WORKER"\nsh "$POCKETFLOW_WORKER" --market\n'
+    )
+    (binaries / "server").write_text('test "$1" = --market && echo ready > "$TEST_DIR/ok"\n')
+    env = dict(os.environ, TEST_DIR=str(root), POCKETFLOW_SETUP_MENU="1")
+    for path in (program, program.relative_to(root)):
+        subprocess.run(["sh", path], cwd=root, check=True, timeout=12, env=env)
+        assert (root / "ok").read_text() == "ready\n"
+        (root / "ok").unlink()
+        assert not list(scratch.iterdir())
+    (binaries / "server").unlink()
+    viewer.unlink()
+    failed = subprocess.run(["sh", program], cwd=root, env=env, capture_output=True, timeout=12)
+    assert failed.returncode == 1 and not list(scratch.iterdir())
+    assert not (root / "ok").exists()
