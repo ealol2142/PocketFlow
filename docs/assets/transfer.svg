@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="568" viewBox="0 0 720 568" role="img" aria-labelledby="title">
+  <title id="title">An EPUB transferred from PocketFlow to an e-reader over Wi-Fi</title>
+  <defs>
+    <linearGradient id="bezel" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#444e5a"/><stop offset=".3" stop-color="#242e39"/><stop offset="1" stop-color="#111a23"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fffefa"/><stop offset=".58" stop-color="#eeeee9"/><stop offset="1" stop-color="#b9bfbd"/>
+    </linearGradient>
+    <filter id="shade" x="-35%" y="-35%" width="180%" height="190%">
+      <feDropShadow dx="2" dy="16" stdDeviation="15" flood-color="#133158" flood-opacity=".19"/>
+    </filter>
+    <filter id="lift" x="-25%" y="-35%" width="165%" height="200%">
+      <feDropShadow dx="0" dy="12" stdDeviation="13" flood-color="#173b70" flood-opacity=".17"/>
+    </filter>
+    <clipPath id="paper"><rect width="308" height="392" rx="3"/></clipPath>
+    <path id="pine" d="M0 0l-3 15 2-1-5 11 3-1-5 10 4-2-7 13 4-2-7 14 6-2-6 10 12-3v12h4V62l12 3-6-10 6 2-7-14 4 2-7-13 4 2-5-10 3 1-5-11 2 1Z"/>
+    <g id="grove">
+      <use xlink:href="#pine" transform="translate(0 20) scale(.75)"/>
+      <use xlink:href="#pine" transform="translate(9 32) scale(.6)"/>
+      <use xlink:href="#pine" transform="translate(18 10) scale(.91)"/>
+      <use xlink:href="#pine" transform="translate(31 25) scale(.69)"/>
+      <use xlink:href="#pine" transform="translate(42 2)"/>
+      <use xlink:href="#pine" transform="translate(54 15) scale(.8)"/>
+    </g>
+    <g id="book">
+      <rect width="24" height="30" rx="3" fill="currentColor"/>
+      <path d="M5 0v30M10 17h9m-9 4h7" stroke="white" stroke-width="1.6"/>
+      <path d="M13 0v9l3-2 3 2V0" fill="white"/>
+    </g>
+  </defs>
+
+  <circle cx="386" cy="282" r="260" fill="#dceaff"/>
+  <circle cx="386" cy="282" r="227" fill="none" stroke="#b8d4ff" stroke-width="1.5"/>
+  <path d="M48 355C22 294 45 190 155 133c41-21 92-28 144-18" stroke="#5588de" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" fill="none"/>
+  <path d="m288 103 14 13-18 7" stroke="#5588de" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g transform="translate(155 132)" filter="url(#lift)">
+    <circle r="44" fill="white"/>
+    <path d="M-25-9a39 39 0 0 1 50 0m-42 9a26 26 0 0 1 34 0M-9 9a14 14 0 0 1 18 0" fill="none" stroke="#1856d5" stroke-width="5" stroke-linecap="round"/>
+    <circle cy="18" r="3.6" fill="#1856d5"/>
+  </g>
+
+  <!-- The reader and its monochrome book cover -->
+  <g transform="translate(305 36) rotate(7 177 232)" filter="url(#shade)">
+    <rect y="4" width="356" height="464" rx="27" fill="#101a25"/>
+    <rect x="1" y="1" width="354" height="462" rx="26" fill="url(#bezel)" stroke="#53606e" stroke-width="2"/>
+    <rect x="21" y="21" width="314" height="398" rx="5" fill="#0b141c"/>
+    <g transform="translate(24 24)" clip-path="url(#paper)">
+      <rect width="308" height="392" fill="url(#sky)"/>
+      <g fill="#242926" text-anchor="middle" font-family="Georgia,serif">
+        <text x="154" y="82" font-size="51" letter-spacing="4">WALDEN</text>
+        <path d="M123 102h62" stroke="#777"/>
+        <text x="154" y="131" font-size="18" font-style="italic">Henry David Thoreau</text>
+      </g>
+      <circle cx="208" cy="210" r="44" fill="#fffef7"/>
+      <path d="M0 205l40 11 60-29 33 21 16-4 65 29 48-25 46-9v127H0Z" fill="#c9cdca"/>
+      <path d="m0 193 35 6 40 22 28-13 59 37 75-25 45-35 26-7v120H0Z" fill="#a0a6a5"/>
+      <path d="M0 228q85-26 168 30l52-15 88-39v84H0Z" fill="#7a8280"/>
+      <path d="M0 286v-67l55 22 70 17 49 17 58-14 76-36v61Z" fill="#525b59"/>
+      <g fill="#3d4545">
+        <use xlink:href="#grove" transform="translate(3 214) scale(.96)"/>
+        <use xlink:href="#grove" transform="translate(50 239) scale(.66)"/>
+        <use xlink:href="#grove" transform="translate(86 254) scale(.46)"/>
+        <use xlink:href="#grove" transform="translate(112 268) scale(.25)"/>
+        <use xlink:href="#grove" transform="translate(199 265) scale(.3)"/>
+        <use xlink:href="#grove" transform="translate(215 244) scale(.58)"/>
+        <use xlink:href="#grove" transform="translate(240 216) scale(.98)"/>
+      </g>
+      <path d="M0 286h308v106H0Z" fill="#cdd1ce"/>
+      <path d="M0 285h156l-57 6 17 2-59 4 28 4-85 24Zm308 0h-120l49 4-24 3 36 3-16 5 75 10Z" fill="#727c7b"/>
+      <path d="M125 289h78m-114 9h92m3-4h22m-43 10h81m-145 5h68m58 13h53m-115 13h49m-63 9h135m-86 10h75" stroke="#f4f5ef" stroke-width="2"/>
+      <path d="M176 315q18 3 46 0l-9 7h-26Z" fill="#262d2c"/>
+      <path d="m193 324 14-16m-10 7 5-6 4 7" stroke="#262d2c" stroke-width="2"/>
+      <path d="M183 325h32m-25 3h14" stroke="#8b9391" stroke-width="1.7"/>
+      <g fill="#282d2e">
+        <use xlink:href="#pine" transform="translate(293 166) scale(2.85)"/>
+        <use xlink:href="#pine" transform="translate(272 242) scale(1.63)"/>
+        <use xlink:href="#grove" transform="translate(211 310) scale(.95)"/>
+        <path d="M308 315q-36 48-95 45l-64 22-149-13v23h308Z"/>
+      </g>
+      <path d="M106 166q8-2 14 5 3-7 11-9m-50 11q6 0 10 4 3-5 8-6m28 10q5-1 9 3 2-4 7-6" fill="none" stroke="#545953" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g fill="#111923" stroke="#53606b">
+      <rect x="68" y="433" width="41" height="13" rx="6.5"/>
+      <rect x="116" y="433" width="58" height="13" rx="6.5"/>
+      <rect x="181" y="433" width="58" height="13" rx="6.5"/>
+      <rect x="246" y="433" width="41" height="13" rx="6.5"/>
+    </g>
+  </g>
+
+  <!-- A compact illustration of the browser file manager -->
+  <g transform="translate(33 234)" font-family="Arial,Helvetica,sans-serif" filter="url(#lift)">
+    <rect width="349" height="246" rx="18" fill="#fff" stroke="#c9daee"/>
+    <path d="M18 0h313a18 18 0 0 1 18 18v44H0V18A18 18 0 0 1 18 0" fill="#154bc2"/>
+    <rect x="17" y="13" width="36" height="36" rx="9" fill="#fff"/>
+    <g transform="translate(21 17) scale(.29)">
+      <path fill="#173b53" d="M12 21C12 13 18 7 26 7H54C72 7 85 19 85 36C85 54 72 66 54 66H37L42 59C46 53 50 50 57 48C64 46 68 42 68 36C68 28 62 23 54 23H29V66C29 77 22 85 12 89Z"/>
+      <path fill="#0a9e89" d="M35 30H60C57 39 51 42 45 45C41 47 38 50 35 55ZM34 72H61C56 82 46 86 31 86H27C31 82 33 77 34 72Z"/>
+    </g>
+    <text x="63" y="39" font-size="23" letter-spacing="-.8" font-weight="bold" fill="white">Pocket<tspan fill="#9ef2ff">Flow</tspan></text>
+    <path d="M308 35V20l-7 7m7-7 7 7m-18 7v8h22v-8" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+    <path d="M0 62h349v61H0Z" fill="#f1faf8"/>
+    <path d="M0 123h349M0 184h349" stroke="#d8e4f3"/>
+    <use xlink:href="#book" x="23" y="78" color="#069681"/>
+    <use xlink:href="#book" x="23" y="139" color="#dd6450"/>
+    <use xlink:href="#book" x="23" y="200" color="#3473e5"/>
+    <g font-size="19" font-weight="bold" fill="#153253">
+      <text x="63" y="100">Walden.epub</text>
+      <text x="63" y="161">Travels.pdf</text>
+      <text x="63" y="222">Notes.fb2</text>
+    </g>
+    <circle cx="308" cy="93" r="14" fill="#008c77"/>
+    <path d="m301 93 5 5 9-10" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M299 154h18m-18 61h18" stroke="#577192" stroke-width="4" stroke-linecap="round" stroke-dasharray=".1 9"/>
+  </g>
+</svg>

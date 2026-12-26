@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="{{ page.lang }}">
+{%- assign root = site.url | append: site.baseurl -%}
+{%- assign repo = 'https://github.com/' | append: site.repository -%}
+{%- assign guide = repo | append: '#install' -%}
+{%- if page.lang == 'ru' -%}
+  {%- assign guide = repo | append: '/blob/master/README.ru.md' -%}
+{%- endif -%}
+{%- assign download = repo | append: '/raw/refs/heads/downloads/PocketFlow.pbi' -%}
+{%- capture installer -%}<a href="{{ download }}">PocketFlow.pbi</a>{%- endcapture -%}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }}</title>
+  <meta name="description" content="{{ page.description | escape }}">
+  <link rel="canonical" href="{{ root }}{{ page.url }}">
+  <link rel="alternate" hreflang="en" href="{{ root }}/">
+  <link rel="alternate" hreflang="ru" href="{{ root }}/ru/">
+  <link rel="alternate" hreflang="x-default" href="{{ root }}/">
+  <link rel="icon" href="{{ site.baseurl }}/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ site.baseurl }}/assets/site.css">
+  <meta property="og:title" content="{{ page.title | escape }}">
+  <meta property="og:description" content="{{ page.description | escape }}">
+  <meta property="og:site_name" content="PocketFlow">
+  <meta property="og:locale" content="{% if page.lang == 'ru' %}ru_RU{% else %}en_US{% endif %}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ root }}{{ page.url }}">
+  <meta property="og:image" content="{{ root }}/assets/pocketflow.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="{{ page.illustration | escape }}">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body id="top">
+  <header class="wrap bar">
+    <a href="#top" class="brand"><img src="{{ site.baseurl }}/assets/icon.svg" width="41" height="41" alt="">Pocket<span>Flow</span></a>
+    <nav>
+      <a href="#install">{{ page.nav_install }}</a>
+      <a href="#features">{{ page.nav_features }}</a>
+      <a href="#faq">{{ page.nav_faq }}</a>
+    </nav>
+    <div class="languages">
+      <a href="{{ site.baseurl }}/" lang="en" hreflang="en" aria-label="English"{% if page.lang == 'en' %} aria-current="page"{% endif %}>EN</a>
+      <a href="{{ site.baseurl }}/ru/" lang="ru" hreflang="ru" aria-label="Русский"{% if page.lang == 'ru' %} aria-current="page"{% endif %}>RU</a>
+    </div>
+    <a class="github" href="{{ repo }}">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="wrap hero">
+      <div>
+        <h1>{{ page.heading }} <span>{{ page.accent }}</span></h1>
+        <p class="lead">{{ page.lead }}</p>
+        <div class="actions">
+          <a class="button" href="{{ download }}">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>
+            {{ page.download }}
+          </a>
+          <a href="#install">{{ page.guide }} <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="tested">{{ page.device }}</p>
+      </div>
+      <img class="art" src="{{ site.baseurl }}/assets/transfer.svg" width="720" height="568" alt="{{ page.illustration | escape }}">
+    </section>
+
+    <section id="install" class="setup">
+      <div class="wrap">
+        <h2>{{ page.start }}</h2>
+        <ol class="columns">
+          {% for step in page.steps -%}
+          <li>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text | replace: "[installer]", installer }}</p>
+          </li>
+          {% endfor -%}
+        </ol>
+        <aside>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM12 8v4m0 4h.01"/></svg>
+          <p><strong>{{ page.network }}.</strong> {{ page.warning }}</p>
+        </aside>
+        <div class="more">
+          <a href="{{ guide }}">{{ page.alternative }} <span aria-hidden="true">↗</span></a>
+          <details class="phone">
+            <summary>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h3v3h-3zm7 0v3m-7 4h3m4 0h-1"/></svg>
+              {{ page.mobile }}
+            </summary>
+            <div class="scan">
+              <img src="{{ site.baseurl }}/assets/qr-{{ page.lang }}.png" width="164" height="164" alt="{{ page.mobile }}">
+              <p>{{ page.hint }}</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap features" id="features">
+      <h2>{{ page.features }}</h2>
+      <div class="columns">
+        {% for tool in page.tools -%}
+        <div>
+          <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+            {% case forloop.index -%}
+            {% when 1 %}<path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/>
+            {% when 2 %}<path d="M4 18V5q0-2 2-2h13v4m0 10v4H7q-3 0-3-2.5T7 16h2m3-3 7-7 3 3-7 7-4 1z"/>
+            {% when 3 %}<path d="M12 20c-4-2-6-2-10-2V4c4 0 6 0 10 2 4-2 6-2 10-2v14c-4 0-6 0-10 2V6"/>
+            {% endcase -%}
+          </svg>
+          <h3>{{ tool.title }}</h3>
+          <p>{{ tool.text }}</p>
+        </div>
+        {% endfor -%}
+      </div>
+    </section>
+
+    <section class="wrap faq" id="faq">
+      <h2>{{ page.faq }}</h2>
+      <div>
+        {% for item in page.questions -%}
+        <details>
+          <summary>{{ item.q }}</summary>
+          <p>{{ item.a }}</p>
+        </details>
+        {% endfor -%}
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>{{ page.independent }} · <a href="{{ repo }}/blob/master/LICENSE">MIT</a></span>
+    <a href="{{ guide }}">{{ page.manual }}</a>
+    <a href="{{ repo }}/releases/latest">{{ page.releases }}</a>
+    <a href="{{ repo }}/issues/new/choose">{{ page.feedback }}</a>
+  </footer>
+</body>
+</html>

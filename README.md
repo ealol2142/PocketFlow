@@ -1,28 +1,41 @@
 <p align="center">
-  <img src="web/logo.svg" width="92" height="92" alt="">
+  <img src="web/logo.svg" width="68" height="68" alt="">
 </p>
-<h1 align="center">PocketFlow</h1>
-<p align="center"><strong>Open-source Wi-Fi file manager for PocketBook e-readers</strong><br>
-Transfer books over Wi-Fi, browse folders with WebDAV, edit EPUBs and convert PDF to EPUB in your browser.</p>
-
+<h1 align="center">PocketFlow · Wi-Fi file manager for PocketBook</h1>
 <p align="center">
-  <a href="https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi"><img src="docs/download.svg" width="260" height="46" alt="Download the PocketFlow.pbi installer for PocketBook"></a>
+  Send books from your phone or computer to a PocketBook e-reader without a USB cable or cloud account.<br>
+  Browse folders over WebDAV, edit EPUB covers and convert PDF to EPUB with local OCR.
 </p>
 
 <p align="center">
+  <a href="https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi"><img src="docs/download.svg" width="260" height="46" alt="Download PocketFlow.pbi for PocketBook"></a>
+</p>
+
+<p align="center">
+  <a href="https://ealol2142.github.io/PocketFlow/">Website</a> ·
+  <a href="README.ru.md" lang="ru">Инструкция на русском</a> ·
   <a href="#install">Install or update</a> ·
   <a href="https://github.com/ealol2142/PocketFlow/releases/latest">Release notes</a> ·
-  <a href="#prepare-a-book">Prepare a book</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-PocketFlow runs on the reader. Open the address shown on its screen or scan the QR code from a phone on the same Wi-Fi network. The QR screen follows the PocketBook system language. It displays Russian for a Russian locale and English otherwise. The web interface follows the browser language and remembers a manual choice separately.
+## Transfer books to PocketBook over Wi-Fi
 
-**Target device** · PocketBook InkPad 3 Pro (PB740-2), firmware 6.8.4521, B288. Other devices and firmware versions are unverified. PocketFlow is an independent project.
+1. [Install PocketFlow](#install) on the reader. Open **Applications → Services → PocketFlow**.
+2. Connect your phone or computer to the same trusted Wi-Fi network. Scan the QR code or enter the address shown on the reader in a browser.
+3. Open a folder and select **Upload**, or drag your books onto the page. Keep the original files or [prepare an EPUB](#prepare-a-book). Select **Upload to reader**.
+
+You can also [connect the reader as a WebDAV drive](#connect) from macOS, Windows or Linux. PocketFlow runs on the reader and needs no desktop client.
+
+**Tested on** · PocketBook InkPad 3 Pro (PB740-2), firmware 6.8.4521, B288. Other models and firmware versions are unverified. PocketFlow is an independent [open-source project](LICENSE).
 
 > [!IMPORTANT]
-> Use a trusted Wi-Fi network. The reader serves files over HTTP and WebDAV without a password. Anyone who can reach it can read, change and delete accessible files. Stop sharing when you finish.
+> Use a trusted Wi-Fi network. The reader serves files over HTTP and WebDAV without a password. Anyone who can reach it can read, change and delete accessible files. Select **Device → Stop server** when you finish.
+
+<p align="center">
+  <img src="docs/assets/transfer.svg" width="400" alt="Illustration of an EPUB sent from the PocketFlow browser window to a PocketBook e-reader">
+</p>
 
 ## Install
 
@@ -58,7 +71,12 @@ For USB installation, copy `PocketFlow.app` to `applications/` and follow the st
 
 ## Connect
 
-- Open the URL on the reader in a browser or scan its QR code. Select **EN** or **RU** in the header.
+Open the address shown on the reader or scan its QR code. If the site does not open, keep the QR screen visible, check that both devices can reach each other on the same Wi-Fi network and enter the full HTTP address including the port. If necessary, turn Wi-Fi off and back on on the reader, then restart PocketFlow.
+
+The QR screen uses Russian for a Russian system locale and English otherwise. The browser interface follows the browser language and remembers the **EN** or **RU** selection.
+
+### Files and WebDAV
+
 - **Device** shows the model reported by InkView. If the code is missing, PocketFlow checks the firmware version and the reader’s system configuration for a model code. Local previews show that no reader is connected. Model detection does not use the serial number.
 - Select the PocketFlow logo to open the root of **Files** and clear the current search. The footer shows free and total space on the reader’s internal storage. The blue bar shows the percentage used.
 - The path shows the current folder in plain text. Click an underlined folder name to return to it, or use the up arrow to go up one level.
@@ -70,6 +88,10 @@ For USB installation, copy `PocketFlow.app` to `applications/` and follow the st
 
 If the native screen fails, PocketFlow hands the built-in reader a temporary QR page on internal storage. It uses the last detected language, defaulting to English. If the page cannot be created or the reader rejects the request, PocketFlow tries a text view. These files live in a hidden session directory under `applications`, excluded from PocketFlow and WebDAV. Normal shutdown removes them. Recovery sharing ends after 15 minutes or when stopped in the browser.
 
+### Which download do I need?
+
+The **.pbi** installer is the simplest option on the reader. **PocketFlow-WiFi.zip** is the Mac helper bundle. **PocketFlow-PocketBook-Market.zip** is for PB Community Market, which manages the application’s menu entry. For a manual install use the [standalone app](#standalone-app-for-readers-that-cannot-open-pbi-files).
+
 ### Applications menu and recovery
 
 PocketFlow supplies two 120 × 120 grayscale outline icons. The [menu format](https://github.com/mikedigriz/Syncthing-for-PocketBook/blob/main/view.json) varies by firmware. The installer preserves the original `system/config/desktop/view.json` as `.pocketflow-view.json.bak` in the same folder. It can move a previous PocketFlow entry from General to Services. It refuses to overwrite other edits. No menu file is distributed in the installer.
@@ -78,7 +100,7 @@ To undo the registration, save **Restore menu** from the Mac installer in `appli
 
 ### Book covers on the Home screen
 
-If the largest Home tile shows text even though **Edit EPUB** shows the right cover, open the book in **Files → Edit EPUB** and choose **Save copy**. For supported PDF conversions made by PocketFlow, this gives the copy a fresh book ID while keeping the existing cover. You can keep the Russian filename. If the name is already taken, PocketFlow adds a number such as `(2)`.
+If the largest Home tile shows text even though **Edit EPUB** shows the right cover, open the book in **Files → Edit EPUB** and choose **Save a copy**. In the development version, saving a supported PocketFlow PDF conversion this way gives the copy a fresh book ID and keeps the existing cover. You can keep the Russian filename. If the name is already taken, PocketFlow adds a number such as `(2)`.
 
 Open the new file through **Library → Folders**, then return to Home. Reading progress may start over in the copy. The original file stays in place. To hide an old tile on the PB740-2, long-press it and choose **Remove from Home Screen**. **Delete** removes the book itself.
 

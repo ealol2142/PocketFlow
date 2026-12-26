@@ -1,0 +1,8 @@
+---
+layout: null
+---
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for item in site.pages %}{% if item.layout == 'home' %}
+  <url><loc>{{ site.url }}{{ site.baseurl }}{{ item.url }}</loc></url>
+{% endif %}{% endfor %}
+</urlset>
