@@ -31,6 +31,7 @@ func headingName(s string) int {
 	n, _ := strconv.Atoi(m[1])
 	return n
 }
+
 func outline(n *node) int {
 	if x := n.child("outlineLvl"); x != nil {
 		i, e := strconv.Atoi(x.attr("val"))
@@ -40,6 +41,7 @@ func outline(n *node) int {
 	}
 	return 0
 }
+
 func (a sourceArchive) xmlPart(key string, limit int64) (*node, error) {
 	b, e := a.read(key, limit)
 	if e != nil {
@@ -47,6 +49,7 @@ func (a sourceArchive) xmlPart(key string, limit int64) (*node, error) {
 	}
 	return parse(b)
 }
+
 func (b *book) docx(a sourceArchive) error {
 	d := wordDocument{b, a, map[string]relationship{}, map[string]int{}, map[string]int{}}
 	if a["docProps/core.xml"] != nil {
@@ -111,6 +114,7 @@ func (b *book) docx(a sourceArchive) error {
 	}
 	return nil
 }
+
 func walk(n *node, visit func(*node) error) error {
 	if e := visit(n); e != nil {
 		return e
@@ -122,6 +126,7 @@ func walk(n *node, visit func(*node) error) error {
 	}
 	return nil
 }
+
 func (d *wordDocument) drawing(n *node) (string, error) {
 	id, alt := "", ""
 	e := walk(n, func(c *node) error {
@@ -149,7 +154,7 @@ func (d *wordDocument) drawing(n *node) (string, error) {
 	}
 	r, ok := d.rels[id]
 	if !ok || r.mode == "External" || !strings.HasSuffix(r.kind, "/image") {
-		return "", errors.New("Word drawing must contain an embedded picture")
+		return "", errors.New("expected an embedded picture in the Word drawing")
 	}
 	key, e := url.PathUnescape(r.target)
 	if e != nil {
@@ -177,6 +182,7 @@ func (d *wordDocument) drawing(n *node) (string, error) {
 	}
 	return d.b.image(i, alt), nil
 }
+
 func on(n *node) bool {
 	if n == nil {
 		return false
@@ -187,6 +193,7 @@ func on(n *node) bool {
 	}
 	return true
 }
+
 func (d *wordDocument) inline(n *node, buf *strings.Builder) error {
 	switch n.tag {
 	case "":
@@ -269,7 +276,7 @@ func (d *wordDocument) inline(n *node, buf *strings.Builder) error {
 		} else if mark := n.attr("anchor"); mark != "" {
 			href = d.b.link(mark)
 		} else {
-			return errors.New("Word hyperlink has no target")
+			return errors.New("missing target for Word hyperlink")
 		}
 		buf.WriteString(`<a href="` + href + `">`)
 		for c := n.first; c != nil; c = c.next {
@@ -283,9 +290,10 @@ func (d *wordDocument) inline(n *node, buf *strings.Builder) error {
 		return fmt.Errorf("unsupported Word content <%s>", n.tag)
 	}
 }
+
 func (d *wordDocument) paragraph(n *node) (string, error) {
 	if n.child("pPr").child("numPr") != nil {
-		return "", errors.New("Word automatic lists are unsupported")
+		return "", errors.New("automatic lists in Word documents are unsupported")
 	}
 	var buf strings.Builder
 	for c := n.first; c != nil; c = c.next {
@@ -298,6 +306,7 @@ func (d *wordDocument) paragraph(n *node) (string, error) {
 	}
 	return buf.String(), nil
 }
+
 func (d *wordDocument) block(n *node) error {
 	b := d.b
 	switch n.tag {
@@ -368,7 +377,7 @@ func (d *wordDocument) block(n *node) error {
 				}
 				pr := cell.child("tcPr")
 				if pr.child("vMerge") != nil || pr.child("hMerge") != nil {
-					return errors.New("Word tables with merged cells are unsupported")
+					return errors.New("merged cells in Word tables are unsupported")
 				}
 				t.WriteString("<td")
 				if span := pr.child("gridSpan"); span != nil {

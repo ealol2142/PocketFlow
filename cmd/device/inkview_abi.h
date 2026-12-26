@@ -9,6 +9,8 @@ typedef struct device_iv_font iv_font;
 typedef void (*iv_timer)(void);
 typedef int (*iv_event_handler)(int, int, int);
 
+enum { NET_CANCELLED = -12, NET_NO_ADDRESS = -36, NET_BAD_PASSWORD = -37 };
+
 enum {
     EVT_INIT = 21, EVT_EXIT, EVT_SHOW, EVT_HIDE, EVT_KEYPRESS,
     EVT_POINTERUP = 29, EVT_ORIENTATION = 32,

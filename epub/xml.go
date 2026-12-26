@@ -33,6 +33,7 @@ type element struct {
 func (e *element) named(ns, local string) bool {
 	return e != nil && e.name.Space == ns && e.name.Local == local
 }
+
 func (e *element) attr(k string) string {
 	for _, a := range e.attrs {
 		if a.Name.Space == "" && a.Name.Local == k {
@@ -41,6 +42,7 @@ func (e *element) attr(k string) string {
 	}
 	return ""
 }
+
 func (e *element) child(ns, local string) *element {
 	for _, c := range e.children {
 		if c.named(ns, local) {
@@ -49,15 +51,18 @@ func (e *element) child(ns, local string) *element {
 	}
 	return nil
 }
+
 func (e *element) childTag(local string) string {
 	return strings.TrimSuffix(e.qname, e.name.Local) + local
 }
+
 func (e *element) text() string {
 	if e == nil {
 		return ""
 	}
 	return strings.TrimSpace(e.value.String())
 }
+
 func hasWord(s, word string) bool {
 	for _, f := range strings.Fields(s) {
 		if f == word {
@@ -135,6 +140,7 @@ type patch struct {
 	start, end int
 	text       string
 }
+
 type edits []patch
 
 func (p *edits) inside(n *element, value string, replace, first bool) {
@@ -224,4 +230,5 @@ func (p *edits) attr(n *element, b []byte, key, value string) error {
 	*p = append(*p, patch{n.start + i, n.start + i, " " + key + `="` + escaped(value) + `"`})
 	return nil
 }
+
 func isXMLSpace(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }

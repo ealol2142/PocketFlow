@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ealol2142/PocketFlow"
+	"github.com/ealol2142/PocketFlow/internal/reader"
 )
 
 // Exercise the listener and the handshake used by the native UI and stock reader.
@@ -54,5 +55,18 @@ func TestWorkerLifetime(t *testing.T) {
 				t.Fatal("listener remained open")
 			}
 		})
+	}
+}
+
+func TestStartupStatus(t *testing.T) {
+	for _, lang := range []string{"ru", "en"} {
+		t.Setenv("POCKETFLOW_LANG", lang)
+		if got := startupError(fmt.Errorf("network: %w", reader.ErrNoAddress)); !strings.HasPrefix(got, "RETRY ") {
+			t.Errorf("no address (%s): %q", lang, got)
+		}
+		unrelated := fmt.Errorf("Wi-Fi\r\nREADY test")
+		if got := startupError(unrelated); got != "ERR Wi-Fi  READY test" {
+			t.Errorf("ordinary error (%s): %q", lang, got)
+		}
 	}
 }

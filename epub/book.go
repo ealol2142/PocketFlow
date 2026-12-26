@@ -2,8 +2,6 @@ package epub
 
 import (
 	"archive/zip"
-	"bytes"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -12,15 +10,18 @@ import (
 	"path"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/ealol2142/PocketFlow/internal/bookzip"
 )
 
 type Metadata struct {
-	ISBN     string `json:"isbn,omitempty"`
-	Title    string `json:"title"`
-	Author   string `json:"author"`
-	Language string `json:"language"`
-	Cover    bool   `json:"cover"`
-	Fixed    bool   `json:"fixed"`
+	ISBN         string `json:"isbn,omitempty"`
+	Title        string `json:"title"`
+	Author       string `json:"author"`
+	Language     string `json:"language"`
+	Cover        bool   `json:"cover"`
+	Fixed        bool   `json:"fixed"`
+	ConvertedPDF bool   `json:"-"`
 }
 
 // Empty text fields keep the corresponding original metadata.
@@ -32,16 +33,6 @@ type Options struct {
 	CoverKey                string
 	Rotations               map[string]int
 }
-
-const (
-	maxArchive  = 512 << 20
-	maxExpanded = 768 << 20
-	maxMember   = 128 << 20
-	maxPackage  = 2 << 20
-	maxXHTML    = 8 << 20
-	maxCover    = 8 << 20
-	maxPixels   = 8_000_000
-)
 
 type book struct {
 	archive                                *zip.ReadCloser
@@ -78,6 +69,7 @@ func InspectEditor(filename string) (Metadata, []Illustration, error) {
 
 func (b *book) info() Metadata {
 	m := Metadata{Title: b.title.text(), Author: b.creatorNames(), Language: b.language.text(), Cover: b.cover != nil, Fixed: b.fixed}
+	m.ConvertedPDF = b.pdfIdentifier() != nil
 	for _, n := range b.metadata.children {
 		if n.named(dcNS, "identifier") {
 			if isbn := NormalizeISBN(n.text()); isbn != "" {
@@ -127,39 +119,15 @@ func checkDirectory(filename string) error {
 	if err != nil {
 		return err
 	}
-	if !s.Mode().IsRegular() || s.Size() < 22 || s.Size() > maxArchive {
-		return errors.New("EPUB must be a regular ZIP up to 512 MiB")
+	if !s.Mode().IsRegular() || s.Size() < bookzip.MinSize || s.Size() > MaxArchiveBytes {
+		return ErrArchiveSize
 	}
-	n := s.Size()
-	if n > 65535+22 {
-		n = 65535 + 22
-	}
-	tail := make([]byte, int(n))
-	if _, err = f.ReadAt(tail, s.Size()-n); err != nil {
-		return err
-	}
-	for i := len(tail) - 22; i >= 0; i-- {
-		if !bytes.HasPrefix(tail[i:], []byte("PK\x05\x06")) {
-			continue
-		}
-		q := tail[i:]
-		if int(binary.LittleEndian.Uint16(q[20:22]))+22 != len(q) {
-			continue
-		}
-		num := binary.LittleEndian.Uint16(q[10:12])
-		size := binary.LittleEndian.Uint32(q[12:16])
-		off := binary.LittleEndian.Uint32(q[16:20])
-		if binary.LittleEndian.Uint32(q[4:8]) != 0 || binary.LittleEndian.Uint16(q[8:10]) != num || num == 0 || num > 12000 || size > 8<<20 || uint64(off)+uint64(size) != uint64(s.Size()-n+int64(i)) {
-			return errors.New("unsupported ZIP directory size or format")
-		}
-		return nil
-	}
-	return errors.New("missing ZIP directory")
+	return directoryLimits.Check(f, s.Size())
 }
 
 func (b *book) load() error {
 	var total, compressed uint64
-	if len(b.archive.File) > 12000 {
+	if len(b.archive.File) > directoryLimits.Entries {
 		return errors.New("too many EPUB files")
 	}
 	for _, f := range b.archive.File {
@@ -176,24 +144,24 @@ func (b *book) load() error {
 		if f.Flags&1 != 0 || (f.Method != zip.Store && f.Method != zip.Deflate) {
 			return errors.New("encrypted or unsupported ZIP member")
 		}
-		if f.UncompressedSize64 > maxMember || f.CompressedSize64 > maxArchive {
+		if f.UncompressedSize64 > maxMember || f.CompressedSize64 > MaxArchiveBytes {
 			return errors.New("EPUB member exceeds 128 MiB")
 		}
 		compressed += f.CompressedSize64
-		if compressed > maxArchive {
+		if compressed > MaxArchiveBytes {
 			return errors.New("EPUB compressed members exceed the archive limit")
 		}
 		total += f.UncompressedSize64
-		if total > maxExpanded {
-			return errors.New("EPUB expands beyond 768 MiB")
+		if total > MaxExpandedBytes {
+			return ErrExpandedSize
 		}
 		b.files[f.Name] = f
 	}
 	mime, err := b.read("mimetype", 64)
-	if err != nil || string(mime) != "application/epub+zip" {
+	if err != nil || string(mime) != bookzip.MediaType {
 		return errors.New("invalid EPUB mimetype")
 	}
-	c, err := b.readXML("META-INF/container.xml", 256<<10)
+	c, err := b.readXML(bookzip.ContainerPath, 256<<10)
 	if err != nil {
 		return err
 	}
@@ -369,10 +337,10 @@ func (b *book) member(i *element) (string, error) {
 // descriptor verbatim. Other encrypted resources and signed edits are unsupported.
 func (b *book) editable() error {
 	if b.files["META-INF/signatures.xml"] != nil {
-		return errors.New("signed EPUBs cannot be edited")
+		return ErrSigned
 	}
 	if b.files["META-INF/rights.xml"] != nil {
-		return errors.New("rights-managed EPUBs cannot be edited")
+		return ErrRightsManaged
 	}
 	if b.files["META-INF/encryption.xml"] == nil {
 		return nil
@@ -400,7 +368,7 @@ func (b *book) editable() error {
 		switch m.attr("Algorithm") {
 		case "http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC":
 		default:
-			return errors.New("DRM-encrypted EPUBs cannot be edited")
+			return ErrDRMEncrypted
 		}
 	}
 	return nil

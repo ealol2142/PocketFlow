@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run the same suite locally, in pull requests and on exported release tags.
+set -eu
+cd "${1:-$(dirname "$0")/..}"
+go vet ./...
+go test -race -count=1 ./...
+build/test-host
+
+# Use existing test dependencies when supplied. Otherwise isolate them in a
+# disposable directory so ordinary builds never leave node_modules in the repo.
+if [ -z "${NODE_PATH:-}" ]; then
+    deps=$(mktemp -d "${TMPDIR:-/tmp}/pocketflow-browser.XXXXXXXX")
+    trap 'rm -rf "$deps"' EXIT
+    npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund \
+        jsdom@26.1.0 @napi-rs/canvas@0.1.100
+    export NODE_PATH="$deps/node_modules"
+fi
+node build/test-web.cjs
+# Early tags predate the browser-side PDF converter.
+if [ -f build/test-pdf-preview.cjs ]; then
+    node build/test-pdf-preview.cjs
+fi

@@ -123,6 +123,7 @@ func (b *book) imageAt(name string) *element {
 	}
 	return nil
 }
+
 func (b *book) guideCover() *element {
 	if b.guide == nil {
 		return nil
@@ -134,6 +135,7 @@ func (b *book) guideCover() *element {
 	}
 	return nil
 }
+
 func (b *book) findCover() {
 	if b.cover != nil {
 		if b.cover.attr("media-type") == "application/xhtml+xml" {
@@ -158,15 +160,15 @@ func (b *book) findCover() {
 }
 
 func readCover(data []byte) (image.Image, string, error) {
-	if len(data) > maxCover {
-		return nil, "", errors.New("cover exceeds 8 MiB")
+	if len(data) > MaxCoverBytes {
+		return nil, "", ErrCoverSize
 	}
 	cfg, typ, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || (typ != "jpeg" && typ != "png") {
-		return nil, "", errors.New("cover must be a JPEG or PNG image")
+		return nil, "", ErrCoverFormat
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 8192 || cfg.Height > 8192 || int64(cfg.Width)*int64(cfg.Height) > maxPixels {
-		return nil, "", errors.New("cover exceeds 8 megapixels or 8192 pixels per side")
+	if !ValidImageSize(cfg.Width, cfg.Height) {
+		return nil, "", ErrCoverDimensions
 	}
 	img, _, err := image.Decode(bytes.NewReader(data))
 	return img, typ, err

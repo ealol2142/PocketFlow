@@ -2,8 +2,8 @@
   <img src="web/logo.svg" width="92" height="92" alt="">
 </p>
 <h1 align="center">PocketFlow</h1>
-<p align="center"><strong>Manage your PocketBook library over Wi-Fi.</strong><br>
-Browse folders, transfer books in both directions and prepare EPUBs in your browser.</p>
+<p align="center"><strong>Open-source Wi-Fi file manager for PocketBook e-readers</strong><br>
+Transfer books over Wi-Fi, browse folders with WebDAV, edit EPUBs and convert PDF to EPUB in your browser.</p>
 
 <p align="center">
   <a href="https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi"><img src="docs/download.svg" width="260" height="46" alt="Download the PocketFlow.pbi installer for PocketBook"></a>
@@ -78,7 +78,9 @@ To undo the registration, save **Restore menu** from the Mac installer in `appli
 
 ### Book covers on the Home screen
 
-If the EPUB editor shows the correct cover but Home shows a text tile, try converting the original PDF again. Choose the cover and use the suggested short filename, or enter a short name such as `Python.epub`. Open the new copy in the Library, then return to the Home screen. Updating PocketFlow leaves existing books and reading progress untouched. To hide an old tile on the PB740-2, long-press it and choose **Remove from Home Screen**. **Delete** removes the book itself.
+If the largest Home tile shows text even though **Edit EPUB** shows the right cover, open the book in **Files → Edit EPUB** and choose **Save copy**. For supported PDF conversions made by PocketFlow, this gives the copy a fresh book ID while keeping the existing cover. You can keep the Russian filename. If the name is already taken, PocketFlow adds a number such as `(2)`.
+
+Open the new file through **Library → Folders**, then return to Home. Reading progress may start over in the copy. The original file stays in place. To hide an old tile on the PB740-2, long-press it and choose **Remove from Home Screen**. **Delete** removes the book itself.
 
 ## Prepare a book
 
@@ -141,10 +143,10 @@ build/device ./PocketFlow.app
 To build the installer with the same app and menu setup, install Info-ZIP and run the following command from the repository root.
 
 ```sh
-python3 build/pbi.py ./PocketFlow.app "$(awk -F'"' '/^const version = / {print $2}' server.go)"
+python3 build/pbi.py ./PocketFlow.app "$(awk -F'"' '/^const version = / {print $2}' server.go | sed 's/-local$//')"
 ```
 
-The package version must be numeric (for example, `1.2.0`). The resulting `PocketFlow.pbi` uses the [community installer format](https://www.mobileread.com/forums/showthread.php?t=358274). Place both files next to `PocketFlow-WiFi.command` to offer them in the reader's browser.
+The installer requires a numeric version. The command strips the `-local` suffix for the installer while keeping it in the app. The resulting `PocketFlow.pbi` uses the [community installer format](https://www.mobileread.com/forums/showthread.php?t=358274). Place both files next to `PocketFlow-WiFi.command` to offer them in the reader's browser.
 
 The build checks the SHA-256 digest of the InkView 6.8 B288 link library. To use a local copy, set `INKVIEW_LIB_DIR` to the folder containing `libinkview.so`. Use `ZIG` to specify a Zig executable. The resulting app contains an InkView front end and a Go server for ARMv7. The reader supplies the InkView runtime.
 
@@ -154,7 +156,7 @@ For a desktop preview, use a folder of disposable test files. Operations affect 
 go run ./cmd/preview -root "$(mktemp -d)"
 ```
 
-See [Contributing](CONTRIBUTING.md) for tests and project structure and [Security](SECURITY.md) for the network model.
+Run `build/check` to test the server, reader controls, browser and packaging. See the [test requirements](CONTRIBUTING.md#run-checks), [project map](CONTRIBUTING.md#where-to-work) and [network model](SECURITY.md).
 
 ## License
 

@@ -11,6 +11,6 @@ PocketFlow keeps its browser dependencies local so PDF processing and OCR work w
 | fflate 0.8.2 | ZIP processing | [MIT](web/pdf/FFLATE-LICENSE) |
 | tesseract.js-core 7.0.0 and tessdata_fast 4.1.0 | English and Russian OCR | [Engine](web/pdf/ocr/TESSERACT-LICENSE), [models](web/pdf/ocr/TESSDATA-LICENSE), [sources, checksums and notices](web/pdf/ocr/THIRD-PARTY-NOTICES.txt) |
 
-Go revision pins are recorded in [go.mod](go.mod) and [vendor/modules.txt](vendor/modules.txt). The [certs directory](certs/) contains the public ISRG Root X1 and DigiCert Global Root G2 certificates for catalog TLS connections.
+Go revision pins are recorded in [go.mod](go.mod) and [vendor/modules.txt](vendor/modules.txt). The [certs directory](internal/catalog/certs/) contains the public ISRG Root X1 and DigiCert Global Root G2 certificates for catalog TLS connections.
 
 The [build script](build/device) links against the InkView library for the PocketBook 6.8 B288 SDK. It does not package the SDK library in the application. PocketBook and InkPad are names of their respective owner.

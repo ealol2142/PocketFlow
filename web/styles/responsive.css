@@ -1,0 +1,342 @@
+@media (max-width: 1080px) {
+  body {
+    padding: 22px 2.2vw;
+  }
+  #tabs a {
+    padding-inline: 14px;
+  }
+  .type-cell {
+    width: 90px;
+  }
+  .size-cell {
+    width: 110px;
+  }
+  .date-cell {
+    width: 122px;
+  }
+  th,
+  td {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 910px) {
+  .mast-inner {
+    grid-template-columns: auto 1fr auto;
+  }
+  #tabs {
+    justify-self: center;
+  }
+  #tabs a {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .file-sorting {
+    column-gap: 10px;
+  }
+  .file-sorting .choice-row {
+    padding-inline: 7px;
+  }
+  .heading {
+    gap: 10px;
+  }
+  .feature-icon {
+    width: 66px;
+    height: 58px;
+  }
+  .btn {
+    padding-inline: 14px;
+  }
+  .type-cell {
+    display: none;
+  }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #storage-stats {
+    flex-basis: 100%;
+    order: 1;
+  }
+  #version {
+    margin-left: auto;
+  }
+}
+@media (max-width: 780px) {
+  body {
+    padding: 12px;
+  }
+  .mast-inner {
+    row-gap: 11px;
+  }
+  #tabs {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+  }
+  #tabs a {
+    flex: 1 1 auto;
+  }
+  .brand {
+    font-size: 1.45rem;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 37px;
+    height: 37px;
+  }
+  .section-head {
+    padding-block: 16px;
+  }
+  .actions {
+    flex: 1 0 100%;
+  }
+  .actions .btn {
+    flex: 1 1 auto;
+  }
+  .toolbars {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .file-sorting {
+    gap: 8px 10px;
+  }
+  .file-sorting .check {
+    margin-left: 0;
+  }
+  .file-sorting .choice-row {
+    min-height: 32px;
+  }
+  #sort-order {
+    min-height: 34px;
+  }
+  .date-cell {
+    display: none;
+  }
+  .select-cell {
+    width: 45px;
+    padding-right: 5px;
+  }
+  .row-buttons .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .name-btn {
+    gap: 8px;
+  }
+  .drop {
+    min-height: 68px;
+  }
+}
+@media (max-width: 620px) {
+  :root {
+    --inset: 14px;
+  }
+  body {
+    padding: 8px 5px;
+  }
+  .window {
+    border-radius: 10px;
+  }
+  h1 {
+    font-size: clamp(1.35rem, 5.5vw, 1.6rem);
+  }
+  .connection {
+    font-size: 0.9rem;
+  }
+  .feature-icon {
+    width: 54px;
+    height: 51px;
+  }
+  .mast-inner {
+    padding-block: 10px 13px;
+  }
+  #tabs a {
+    font-size: 0.93rem;
+    padding-inline: 7px;
+  }
+  #language button {
+    min-height: 35px;
+  }
+  .file-sorting .choice-group {
+    max-width: 100%;
+  }
+  .file-sorting .choice-row {
+    padding-inline: 8px;
+  }
+  .file-sorting .check {
+    min-height: 32px;
+  }
+  .selection-actions {
+    gap: 7px;
+  }
+  .size-cell {
+    display: none;
+  }
+  .file-desc {
+    display: block;
+    font-size: 0.83rem;
+    margin-top: 2px;
+  }
+  td,
+  th {
+    padding-inline: 5px;
+  }
+  .select-cell {
+    width: 39px;
+  }
+  .row-actions {
+    width: 97px;
+  }
+  .row-buttons {
+    gap: 5px;
+  }
+  .type-glyph {
+    width: 28px;
+    height: 30px;
+  }
+  .fname {
+    font-size: 0.97rem;
+  }
+  .drop {
+    font-size: 0.96rem;
+    gap: 10px;
+    text-align: left;
+  }
+  #storage-meter,
+  #storage-used {
+    display: none;
+  }
+  .device-card dl {
+    display: block;
+  }
+  .device-card dt {
+    padding-bottom: 0;
+    border: 0;
+  }
+  .device-card dd {
+    padding-top: 3px;
+  }
+  .device-card .btn {
+    padding-inline: 10px;
+  }
+  #dialog-body {
+    padding: 16px;
+  }
+  .modal-head {
+    padding: 10px 16px;
+  }
+  .modal-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 485px) {
+  #tabs [data-icon] {
+    display: none;
+  }
+  .actions {
+    gap: 7px;
+  }
+  .actions .btn {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .location {
+    gap: 7px;
+  }
+  .crumbs {
+    font-size: 0.92rem;
+  }
+  .file-sorting {
+    gap: 8px 12px;
+  }
+  #sort legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .file-sorting #sort {
+    display: block;
+  }
+  .file-sorting .choice-row {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 374px) {
+  :root {
+    --inset: 10px;
+  }
+  .mast-inner {
+    gap: 10px 5px;
+  }
+  #tabs {
+    gap: 2px;
+  }
+  #tabs a {
+    padding-inline: 4px;
+    font-size: 0.85rem;
+  }
+  .brand {
+    gap: 3px;
+    font-size: 1.3rem;
+  }
+  .actions .btn {
+    font-size: 0.93rem;
+  }
+  .actions .btn [data-icon],
+  .actions .btn [data-art] {
+    display: none;
+  }
+  .type-glyph {
+    width: 23px;
+    height: 24px;
+  }
+  .select-cell {
+    width: 34px;
+  }
+  .row-actions {
+    width: 91px;
+  }
+  .modal-actions .btn {
+    flex-basis: 100%;
+  }
+}
+@media (pointer: coarse) {
+  .file-sorting .choice-row,
+  .file-sorting .check,
+  #sort-order {
+    min-height: 36px;
+  }
+  .row-buttons .icon-btn {
+    height: 38px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .icon-btn,
+  #tabs a,
+  .choice-row {
+    transition:
+      background-color 0.14s,
+      color 0.14s;
+  }
+  dialog[open] {
+    animation: appear 0.14s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+@media (forced-colors: active) {
+  #tabs a[aria-current="page"],
+  #language [aria-pressed="true"],
+  .choice-row:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}

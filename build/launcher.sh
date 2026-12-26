@@ -102,7 +102,7 @@ else
     owned_pid=
     {
         printf 'PocketFlow — не удалось запустить сервер.\nCould not start the server. UI exit code %s\n' "$result"
-        if [ "$tag" = ERR ]; then printf 'Ошибка сервера: %s\n' "$detail"; fi
+        if [ "$tag" = ERR ] || [ "$tag" = RETRY ]; then printf 'Ошибка сервера: %s\n' "$detail"; fi
         printf 'Последние сообщения:\n'
         tail -n 6 "$run/native.log" | cut -c 1-220
         head -n 4 "$run/server.log" | cut -c 1-220

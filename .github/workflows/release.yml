@@ -59,15 +59,7 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - name: Test the tagged version
-        working-directory: source
-        run: |
-          go vet ./...
-          go test -race -count=1 ./...
-          build/test-host
-          npm install --prefix "$RUNNER_TEMP/web" --ignore-scripts --no-audit --no-fund jsdom@26.1.0 @napi-rs/canvas@0.1.100
-          export NODE_PATH="$RUNNER_TEMP/web/node_modules"
-          node build/test-web.cjs
-          if [[ -f build/test-pdf-preview.cjs ]]; then node build/test-pdf-preview.cjs; fi
+        run: build/check source
       - name: Build and validate the B288 package
         run: |
           echo 'ziglang==0.13.0 --hash=sha256:3ce0c9f16547e5d61b32e0d226926e9a2552ef4b91fccf7ab5ea1a623a77824b' > "$RUNNER_TEMP/zig.txt"

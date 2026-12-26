@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="id">{{url}}</dc:identifier>
+    <dc:title>PocketFlow Wi-Fi</dc:title>
+    <dc:language>{{lang}}</dc:language>
+  </metadata>
+  <manifest>
+    <item id="card" href="card.xhtml" media-type="application/xhtml+xml"/>
+    <item id="qr" href="qr.png" media-type="image/png"/>
+    <item id="toc" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+  </manifest>
+  <spine toc="toc"><itemref idref="card"/></spine>
+</package>

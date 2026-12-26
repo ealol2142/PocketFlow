@@ -1,0 +1,105 @@
+/* Keep the dialog controls full size for long book titles and metadata. */
+dialog {
+  padding: 0;
+  width: min(520px, calc(100% - 24px));
+  max-height: min(90vh, 880px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: inherit;
+  background: white;
+}
+dialog::backdrop {
+  background: #0a2c535c;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+#dialog-body {
+  padding: 20px;
+}
+#dialog-error {
+  margin: 0 20px 18px;
+}
+#dialog-body,
+#dialog-body p {
+  overflow-wrap: anywhere;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.field input[type="file"] {
+  max-width: 100%;
+}
+.modal-actions {
+  justify-content: flex-end;
+  margin-top: 5px;
+}
+.path-note {
+  color: #476278;
+  background: #f1f5f8;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  padding: 8px 10px;
+}
+.menu {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.menu button,
+.menu a,
+.folder-choice {
+  width: 100%;
+  text-align: left;
+  padding: 9px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.menu button:hover,
+.menu a:hover,
+.folder-choice:hover {
+  background: var(--blue-light);
+}
+.menu .danger-text {
+  color: #a12d33;
+}
+.picker-list {
+  max-height: 230px;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.folder-choice {
+  word-break: break-word;
+}
+.picker-crumbs {
+  padding: 8px 0;
+}
+.picker-crumbs button {
+  padding: 2px;
+}
+.picker-list p {
+  padding: 12px 4px;
+}
+.modal-form .check {
+  align-items: flex-start;
+  white-space: normal;
+}
+.modal-form .check input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}

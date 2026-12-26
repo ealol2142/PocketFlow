@@ -95,7 +95,7 @@ func (p *plan) prepareFrontMatter(language string) error {
 			return nil
 		}
 		image, err := b.member(b.cover)
-		if err != nil || image == page || b.files[image] == nil || b.files[image].UncompressedSize64 > maxCover {
+		if err != nil || image == page || b.files[image] == nil || b.files[image].UncompressedSize64 > MaxCoverBytes {
 			return nil
 		}
 		raw, err := b.read(page, maxXHTML)
@@ -107,7 +107,7 @@ func (p *plan) prepareFrontMatter(language string) error {
 			if degrees := p.rotations[image]; degrees != 0 {
 				data, err = b.imageData(image, degrees, false)
 			} else {
-				data, err = b.read(image, maxCover)
+				data, err = b.read(image, MaxCoverBytes)
 			}
 			if err != nil {
 				return err

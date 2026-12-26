@@ -1,12 +1,16 @@
 """Package an ARM build with the tagged helper, licenses and Wi-Fi instructions."""
-from hashlib import sha256
-from pathlib import Path
+
 import io
 import re
 import subprocess
 import sys
 import tarfile
 import zipfile
+from hashlib import sha256
+from pathlib import Path
+from string import Template
+
+TEMPLATES = Path(__file__).with_name("templates")
 
 
 def check_app(path):
@@ -22,58 +26,44 @@ def check_app(path):
             raise ValueError("Unexpected device payload")
         for member in archive:
             header = archive.extractfile(member).read(20)
-            if (member.mode != 0o700 or header[:7] != b"\x7fELF\x01\x01\x01"
-                    or header[18:20] != b"\x28\x00"):
+            if (
+                member.mode != 0o700
+                or header[:7] != b"\x7fELF\x01\x01\x01"
+                or header[18:20] != b"\x28\x00"
+            ):
                 raise ValueError(f"Invalid ARM executable: {member.name}")
-    return app
 
 
-def package(source, tag, output):
-    version = re.fullmatch(r"v(\d+\.\d+\.\d+)", tag)
-    if not version or f'const version = "{version[1]}"' not in (source / "server.go").read_text():
-        raise ValueError("Tag must match the version in server.go")
-
-    # Older tags may only have a standalone launcher.
-    builder = source / "build" / "pbi.py"
-    if builder.is_file():
+def release_notes(source, tag, with_installer):
+    if with_installer:
         readme = (source / "README.md").read_text()
         install = readme.split("## Install\n", 1)[1].split("## Connect\n", 1)[0].strip()
     else:
-        install = """On your reader, set the browser download folder to **Internal storage → applications**.
-Save [PocketFlow.app](https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.app) there.
-Open **Applications → User applications → PocketFlow**. Restart the reader if necessary.
-
-For Wi-Fi installation from a Mac, unzip **PocketFlow-WiFi.zip**, run `python3 PocketFlow-WiFi.command` in that folder and open the displayed address in the reader browser. Stop the helper with Ctrl+C."""
+        install = (TEMPLATES / "legacy-install.md").read_text().strip()
     install = install.replace("/releases/latest/download/", f"/releases/download/{tag}/")
     install = install.replace("/downloads/PocketFlow.", f"/downloads/{tag}/PocketFlow.")
-    checks = "the installer, standalone app and Wi-Fi ZIP" if builder.is_file() else "the app and Wi-Fi ZIP"
-    changelog = source / "docs" / "releases" / f"{tag}.md"
-    changes = changelog.read_text().strip() if changelog.is_file() else (
-        "Browse and transfer books over Wi-Fi, edit EPUB metadata and covers, "
-        "and convert documents to EPUB with optional English and Russian OCR."
+    checks = (
+        "the installer, standalone app and Wi-Fi ZIP" if with_installer else "the app and Wi-Fi ZIP"
     )
-    notes = f"""PocketFlow {tag} for **PocketBook InkPad 3 Pro (PB740-2, B288)**. Target firmware 6.8.4521.
+    changelog = source / "docs" / "releases" / f"{tag}.md"
+    changes = (
+        changelog.read_text().strip()
+        if changelog.is_file()
+        else (
+            "Browse and transfer books over Wi-Fi, edit EPUB metadata and covers, "
+            "and convert documents to EPUB with optional English and Russian OCR."
+        )
+    )
+    template = Template((TEMPLATES / "release.md").read_text())
+    return template.substitute(tag=tag, changes=changes, install=install, checks=checks)
 
-{changes}
 
-Use a trusted network. Anyone who can reach the running server can read, change or delete files. Stop sharing when finished.
-
-{install}
-
-**Verification** · `SHA256SUMS` contains the SHA-256 digests of {checks}.
-"""
-    app = output / "PocketFlow.app"
-    data = check_app(app)
-    pbi = app.with_suffix(".pbi")
-    if builder.is_file():
-        subprocess.run([sys.executable, str(builder), str(app), version[1]], check=True)
-        if f"/downloads/{tag}/PocketFlow.pbi" not in notes:
-            raise ValueError("Missing versioned installer link")
+def wifi_bundle(source, output, app, pbi, notes):
     bundle = output / "PocketFlow-WiFi.zip"
     helper = "PocketFlow-WiFi.command"
     with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(app, app.name)
-        if builder.is_file():
+        if pbi is not None:
             z.write(pbi, pbi.name, compress_type=zipfile.ZIP_STORED)
         z.write(source / helper, helper)
         z.writestr("INSTALL.md", notes)
@@ -82,14 +72,42 @@ Use a trusted network. Anyone who can reach the running server can read, change 
             if path.is_file() and ("LICENSE" in path.name or "THIRD-PARTY-NOTICES" in path.name):
                 z.write(path, path.relative_to(source))
     with zipfile.ZipFile(bundle) as z:
-        if builder.is_file() and z.read(pbi.name) != pbi.read_bytes():
+        if pbi is not None and z.read(pbi.name) != pbi.read_bytes():
             raise ValueError("Damaged PBI installer")
-        if z.testzip() or z.read(app.name) != data or not (z.getinfo(helper).external_attr >> 16 & 0o111):
+        if (
+            z.testzip()
+            or z.read(app.name) != app.read_bytes()
+            or not (z.getinfo(helper).external_attr >> 16 & 0o111)
+        ):
             raise ValueError("Damaged Wi-Fi package")
+    return bundle
+
+
+def package(source, tag, output):
+    version = re.fullmatch(r"v(\d+\.\d+\.\d+)", tag)
+    if not version or f'const version = "{version[1]}"' not in (source / "server.go").read_text():
+        raise ValueError("Tag must match the version in server.go")
+
+    app = output / "PocketFlow.app"
+    check_app(app)
+
+    # Rebuilding an older tag must use only the installers supported by that tag.
+    builder = source / "build" / "pbi.py"
+    with_installer = builder.is_file()
+    notes = release_notes(source, tag, with_installer)
+    assets = [app]
+    pbi = None
+    if with_installer:
+        if f"/downloads/{tag}/PocketFlow.pbi" not in notes:
+            raise ValueError("Missing versioned installer link")
+        subprocess.run([sys.executable, str(builder), str(app), version[1]], check=True)
+        pbi = app.with_suffix(".pbi")
+        assets.append(pbi)
+    assets.append(wifi_bundle(source, output, app, pbi, notes))
     (output / "notes.md").write_text(notes)
-    assets = (app, pbi, bundle) if builder.is_file() else (app, bundle)
-    (output / "SHA256SUMS").write_text("".join(
-        f"{sha256(item.read_bytes()).hexdigest()}  {item.name}\n" for item in assets))
+    (output / "SHA256SUMS").write_text(
+        "".join(f"{sha256(item.read_bytes()).hexdigest()}  {item.name}\n" for item in assets)
+    )
 
 
 if __name__ == "__main__":

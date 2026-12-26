@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="uid">{{id}}</dc:identifier>
+    <dc:title>{{title}}</dc:title>
+    <dc:language>{{language}}</dc:language>
+    {{metadata}}
+    <meta property="dcterms:modified">{{modified}}</meta>
+  </metadata>
+  <manifest>
+    <item id="toc" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    {{manifest}}
+  </manifest>
+  <spine>{{spine}}</spine>
+</package>

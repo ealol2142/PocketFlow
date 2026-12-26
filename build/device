@@ -29,5 +29,5 @@ if hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest() != "94d254
 PY
 cd "$root"
 GOOS=linux GOARCH=arm GOARM=7,softfloat CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags='-s -w -buildid=' -o "$temp/server" ./cmd/worker
-build/cc-arm -std=c11 -Os -s -Wall -Wextra -Werror -Wl,--allow-shlib-undefined cmd/device/main.c cmd/device/device.c cmd/device/session.c "$lib/libinkview.so" -o "$temp/ui"
+build/cc-arm -std=c11 -Os -s -Wall -Wextra -Werror -Wl,--allow-shlib-undefined cmd/device/main.c cmd/device/device.c cmd/device/screen.c cmd/device/session.c "$lib/libinkview.so" -o "$temp/ui"
 python3 build/pack.py "$temp/ui" "$temp/server" "$out"

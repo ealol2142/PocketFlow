@@ -15,14 +15,19 @@ import (
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/ealol2142/PocketFlow/internal/bookzip"
 )
 
 const (
-	maxArchive  = 32 << 20
-	maxExpanded = 48 << 20
-	maxXML      = 12 << 20
-	maxText     = 6 << 20
-	maxImage    = 6 << 20
+	maxArchive     = 32 << 20
+	maxImageCount  = 400
+	maxImagePixels = 12_000_000
+	maxImageTotal  = 20 << 20
+	maxExpanded    = 48 << 20
+	maxXML         = 12 << 20
+	maxText        = 6 << 20
+	maxImage       = 6 << 20
 )
 
 func readLimited(r io.Reader, n int64) ([]byte, error) {
@@ -33,31 +38,16 @@ func readLimited(r io.Reader, n int64) ([]byte, error) {
 	return b, e
 }
 
+var directoryLimits = bookzip.Limits{Entries: 2048, DirectoryBytes: 256 << 10}
+
 type sourceArchive map[string]*zip.File
 
 func openArchive(f *os.File, size int64) (sourceArchive, error) {
-	if size < 22 || size > maxArchive {
+	if size < bookzip.MinSize || size > maxArchive {
 		return nil, errors.New("unsupported ZIP file size")
 	}
-	n := min(size, 65557)
-	tail := make([]byte, n)
-	if _, e := f.ReadAt(tail, size-n); e != nil {
-		return nil, e
-	}
-	found := false
-	for i := len(tail) - 22; i >= 0; i-- {
-		q := tail[i:]
-		if !bytes.HasPrefix(q, []byte("PK\x05\x06")) || int(binary.LittleEndian.Uint16(q[20:]))+22 != len(q) {
-			continue
-		}
-		num := binary.LittleEndian.Uint16(q[10:])
-		central := binary.LittleEndian.Uint32(q[12:])
-		off := binary.LittleEndian.Uint32(q[16:])
-		found = binary.LittleEndian.Uint32(q[4:]) == 0 && binary.LittleEndian.Uint16(q[8:]) == num && num > 0 && num <= 2048 && central <= 256<<10 && int64(off)+int64(central) == size-n+int64(i)
-		break
-	}
-	if !found {
-		return nil, errors.New("unsupported ZIP directory, size, or entry count")
+	if err := directoryLimits.Check(f, size); err != nil {
+		return nil, err
 	}
 	z, e := zip.NewReader(f, size)
 	if e != nil {
@@ -65,7 +55,7 @@ func openArchive(f *os.File, size int64) (sourceArchive, error) {
 	}
 	a := sourceArchive{}
 	var expanded uint64
-	if len(z.File) > 2048 {
+	if len(z.File) > directoryLimits.Entries {
 		return nil, errors.New("too many ZIP entries")
 	}
 	for _, m := range z.File {
@@ -87,6 +77,7 @@ func openArchive(f *os.File, size int64) (sourceArchive, error) {
 	}
 	return a, nil
 }
+
 func (a sourceArchive) read(name string, limit int64) ([]byte, error) {
 	m := a[name]
 	if m == nil {
@@ -105,7 +96,7 @@ func (a sourceArchive) read(name string, limit int64) ([]byte, error) {
 
 var declEncoding = regexp.MustCompile(`(?i)\bencoding\s*=\s*["']([A-Za-z0-9._-]+)["']`)
 
-const cyrillicExtras = "ЂЃ‚ѓ„…†‡€‰Љ‹ЊЌЋЏђ‘’“”•–—�™љ›њќћџ ЎўЈ¤Ґ¦§Ё©Є«¬­®Ї°±Ііґµ¶·ё№є»јЅѕї"
+const cyrillicExtras = "ЂЃ‚ѓ„…†‡€‰Љ‹ЊЌЋЏђ‘’“”•–—�™љ›њќћџ\u00a0ЎўЈ¤Ґ¦§Ё©Є«¬\u00ad®Ї°±Ііґµ¶·ё№є»јЅѕї"
 
 func decoded(raw []byte, isXML bool) ([]byte, error) {
 	var bo binary.ByteOrder
@@ -209,6 +200,7 @@ func (n *node) attr(key string) string {
 	}
 	return ""
 }
+
 func (n *node) child(tag string) *node {
 	if n != nil {
 		for c := n.first; c != nil; c = c.next {
@@ -219,6 +211,7 @@ func (n *node) child(tag string) *node {
 	}
 	return nil
 }
+
 func (n *node) value() string {
 	if n == nil {
 		return ""
@@ -234,6 +227,7 @@ func (n *node) value() string {
 	visit(n)
 	return strings.TrimSpace(b.String())
 }
+
 func parse(raw []byte) (*node, error) {
 	data, e := decoded(raw, true)
 	if e != nil {

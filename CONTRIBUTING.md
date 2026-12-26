@@ -4,36 +4,42 @@ Use a short-lived branch based on `master`. Open a pull request against `master`
 
 ## Where to work
 
-| Path | Responsibility |
+Start with the feature you are changing. [server.go](server.go) exposes the session API used by the reader and the desktop preview.
+
+| Area | Entry points |
 | --- | --- |
-| `cmd/device/` | InkView screen, physical keys and worker supervision |
-| `cmd/worker/` | Network session, QR generation and recovery EPUB |
-| `cmd/preview/` | Desktop server for local testing |
-| Root Go files | HTTP API, WebDAV, file operations, library refresh and cover catalogs |
-| `epub/` and `convert/` | EPUB editing and document import |
-| `web/` | Browser UI, translations, PDF conversion and OCR |
-| `build/` | ARM build, packaging and host-side tests |
+| Reader | [cmd/device](cmd/device) handles InkView input, rendering and worker supervision. [cmd/worker](cmd/worker) starts the server and creates the QR code, menu entry and recovery card. |
+| Firmware | [internal/reader](internal/reader) detects the model and network, then coordinates library scans. [cmd/preview](cmd/preview) runs the same server against a desktop folder. |
+| Files and WebDAV | [internal/server/routes.go](internal/server/routes.go) maps URLs to handlers. Use [staging.go](internal/server/staging.go) for temporary files and [moves.go](internal/server/moves.go) for publication. |
+| Covers | [internal/catalog](internal/catalog) handles remote lookups, artwork validation and trust roots. [epub](epub) manages the cover, metadata, layout and identity inside an EPUB. |
+| Imports | [convert/formats.go](convert/formats.go) registers server-side decoders. [internal/bookzip](internal/bookzip) checks ZIP directories and writes shared EPUB entries. |
+| Browser | [web/app.js](web/app.js) starts the interface. [web/ui/files](web/ui/files) handles browsing and transfers. [web/ui/books](web/ui/books) handles editing and galleries. Shared HTML templates live in [web/index.html](web/index.html) and feature styles in [web/styles](web/styles). |
+| PDF and OCR | [web/pdf/prepare.mjs](web/pdf/prepare.mjs) coordinates conversion in the browser. Start with `document.mjs` for loading, `page-content.mjs` for page processing, `printed-contents.mjs` for printed rows, `contents.mjs` for heading matches, `navigation.mjs` for links and `publication.mjs` for output. |
+| Packaging | [build/device](build/device) builds the ARM launcher. [build/pbi.py](build/pbi.py) creates the installer. [build/release.py](build/release.py) verifies the payload and assembles the download bundle. |
+
+### Keep these contracts intact
+
+- A worker reports `READY`, `RETRY` or `ERR` on the first line. Keep the status independent of the translated message. Update the InkView client and shell launcher together.
+- The browser gets upload limits and server-side formats from `/api/status`. Keep PDF memory budgets in [web/pdf/limits.mjs](web/pdf/limits.mjs). PDF conversion runs on the user's computer or phone.
+- For new UI text, add the English translation to [web/ui/locales/en.js](web/ui/locales/en.js). Keep filenames and book metadata out of the translation table.
+- Keep HTML and XML structure in the relevant templates. Escape user text once, at insertion. Keep third-party code and its notices together as listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Run checks
 
-Go tests use temporary folders and local TCP connections. The device tests need a C11 compiler. The browser tests need Node.js 22 or newer with jsdom and a canvas implementation. Install the test dependencies outside the working tree.
+Run `build/check` at the repository root. This is the same command used by CI. It needs Go 1.25+, a C11 compiler, Python 3, Info-ZIP (`zip`), Node.js 22+ and npm. Tests use temporary directories and local TCP connections. No reader or InkView SDK is required.
 
-```sh
-go vet ./...
-go test -race -count=1 ./...
-build/test-host
-test_deps="$(mktemp -d)"
-npm install --prefix "$test_deps" --ignore-scripts --no-audit --no-fund jsdom@26.1.0 @napi-rs/canvas@0.1.100
-export NODE_PATH="$test_deps/node_modules"
-node build/test-web.cjs
-node build/test-pdf-preview.cjs
-```
+The script installs pinned browser test dependencies in a temporary directory and removes it on exit. For an offline run, set `NODE_PATH` to an existing `node_modules` with the versions listed in [build/check](build/check).
 
-For changes to the reader UI, build the app and check both orientations, touch controls, hardware keys and QR scanning on the target reader when available. State which checks used a simulator or a physical device.
+| Focus | Command |
+| --- | --- |
+| Go packages | `go vet ./...` and `go test -race -count=1 ./...` |
+| Reader controls, launcher and packages | `build/test-host` |
+| Browser UI with test dependencies on `NODE_PATH` | `node build/test-web.cjs` |
+| PDF conversion with test dependencies on `NODE_PATH` | `node build/test-pdf-preview.cjs` |
 
-For web changes, check both languages, one narrow screen, multi-book uploads and filenames that contain non-Latin characters. Add UI translations to `web/i18n.js`. Keep user metadata separate from interface translations.
+Keep Go tests beside the packages and small synthetic fixtures in [tests](tests). Run `gofmt` on changed Go files. To check the browser manually, run `go run ./cmd/preview -root "$(mktemp -d)"`. Use both languages, a narrow screen, multi-book uploads and non-Latin filenames.
 
-Run `gofmt` on changed Go files. Keep third-party code and notices together. Use small synthetic books for regression tests.
+For reader changes, [build the app](README.md#build-from-source) and check both orientations, touch controls, hardware keys and QR scanning when a device is available. Say which checks ran on physical hardware.
 
 ## Publish a release
 

@@ -15,6 +15,26 @@ type fbDocument struct {
 	images   map[string]int
 }
 
+func (b *book) zippedFB2(files sourceArchive) error {
+	member := ""
+	for n := range files {
+		if strings.HasSuffix(strings.ToLower(n), ".fb2") {
+			if member != "" {
+				return errors.New("FB2.ZIP contains multiple FB2 books")
+			}
+			member = n
+		}
+	}
+	if member == "" {
+		return errors.New("FB2.ZIP contains no FB2 book")
+	}
+	raw, e := files.read(member, maxXML)
+	if e != nil {
+		return e
+	}
+	return b.fb2(raw)
+}
+
 func (b *book) fb2(raw []byte) error {
 	root, e := parse(raw)
 	if e != nil {
@@ -78,6 +98,7 @@ func (b *book) fb2(raw []byte) error {
 	}
 	return nil
 }
+
 func (f *fbDocument) picture(n *node) (int, error) {
 	href := n.attr("href")
 	if !strings.HasPrefix(href, "#") {
@@ -112,6 +133,7 @@ func (f *fbDocument) picture(n *node) (int, error) {
 	}
 	return i, e
 }
+
 func safeLink(href string) (string, error) {
 	u, e := url.Parse(href)
 	if e != nil {
@@ -127,6 +149,7 @@ func safeLink(href string) (string, error) {
 	}
 	return "", errors.New("unsupported external hyperlink")
 }
+
 func (f *fbDocument) inline(n *node, dest *strings.Builder) error {
 	if n.tag == "" {
 		dest.WriteString(esc(n.text))
@@ -178,6 +201,7 @@ func (f *fbDocument) inline(n *node, dest *strings.Builder) error {
 	dest.WriteString("</" + tag + ">")
 	return nil
 }
+
 func (f *fbDocument) content(n *node) (string, error) {
 	var s strings.Builder
 	for c := n.first; c != nil; c = c.next {
@@ -187,6 +211,7 @@ func (f *fbDocument) content(n *node) (string, error) {
 	}
 	return s.String(), nil
 }
+
 func (f *fbDocument) block(n *node, depth int) error {
 	b := f.book
 	if n.tag == "" {

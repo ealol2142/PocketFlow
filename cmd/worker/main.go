@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -10,16 +11,19 @@ import (
 	"time"
 
 	"github.com/ealol2142/PocketFlow"
+	"github.com/ealol2142/PocketFlow/internal/reader"
 )
+
+const recoveryMinutes = 15
 
 func main() {
 	icon := flag.String("desktop-icon", "", "install or restore the PocketFlow menu icon locally")
 	libraryScan := flag.Bool("library-scan", false, "refresh the PocketBook library after publishing a book")
-	fallback := flag.Bool("recovery", false, "use the stock reader to display connection details for 15 minutes")
+	fallback := flag.Bool("recovery", false, fmt.Sprintf("use the stock reader to display connection details for %d minutes", recoveryMinutes))
 	card := flag.String("card", "", "write a recovery connection card as an EPUB")
 	flag.Parse()
 	if *icon != "" {
-		root, err := os.OpenRoot("/mnt/ext1")
+		root, err := os.OpenRoot(reader.StorageRoot)
 		if err == nil {
 			err = changeIcon(root, *icon)
 			root.Close()
@@ -39,19 +43,30 @@ func main() {
 		}
 		return
 	}
-	if root, err := os.OpenRoot("/mnt/ext1"); err == nil {
+	if root, err := os.OpenRoot(reader.StorageRoot); err == nil {
 		os.Setenv("POCKETFLOW_ICON_STATE", startMenu(root, os.Getenv("POCKETFLOW_SETUP_MENU") == "1"))
 		root.Close()
 	}
 	session, err := pocketflow.StartDevice()
 	if err != nil {
-		fmt.Printf("ERR %s\n", strings.NewReplacer("\r", " ", "\n", " ").Replace(err.Error()))
+		fmt.Println(startupError(err))
 		os.Exit(1)
 	}
 	if err := connectionCard(session.URL, os.Getenv("POCKETFLOW_QR"), *card); err != nil {
 		fmt.Fprintln(os.Stderr, "Не удалось создать QR-код:", err)
 	}
-	serve(session, *fallback, os.Stdin, os.Stdout, 15*time.Minute)
+	serve(session, *fallback, os.Stdin, os.Stdout, recoveryMinutes*time.Minute)
+}
+
+// UI and recovery shell read one line. Only the status token controls retries.
+func startupError(err error) string {
+	if errors.Is(err, reader.ErrNoAddress) {
+		if os.Getenv("POCKETFLOW_LANG") == "ru" {
+			return "RETRY Подключите PocketBook к Wi-Fi"
+		}
+		return "RETRY Connect your PocketBook to Wi-Fi"
+	}
+	return "ERR " + strings.NewReplacer("\r", " ", "\n", " ").Replace(err.Error())
 }
 
 func serve(session *pocketflow.Session, fallback bool, control io.Reader, output io.Writer, lifetime time.Duration) {
@@ -69,7 +84,10 @@ func serve(session *pocketflow.Session, fallback bool, control io.Reader, output
 		return
 	}
 	done := make(chan struct{})
-	go func() { _, _ = io.Copy(io.Discard, control); close(done) }()
+	go func() {
+		_, _ = io.Copy(io.Discard, control)
+		close(done)
+	}()
 	select {
 	case <-done:
 	case <-session.StopRequested:

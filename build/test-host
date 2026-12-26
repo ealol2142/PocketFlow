@@ -4,8 +4,13 @@ set -eu
 cd "$(dirname "$0")/.."
 dir=$(mktemp -d "${TMPDIR:-/tmp}/pocketflow-test.XXXXXXXX")
 trap 'rm -rf "$dir"' EXIT
-cc -Wall -Wextra -Werror -std=c11 -Icmd/device build/test-device.c cmd/device/device.c -o "$dir/device"
-cc -Wall -Wextra -Werror -std=c11 -Icmd/device build/test-session.c cmd/device/session.c -o "$dir/session"
+
+compile() {
+    cc -Wall -Wextra -Werror -std=c11 -Icmd/device "$@"
+}
+
+compile tests/device/device.c cmd/device/device.c cmd/device/screen.c -o "$dir/device"
+compile tests/device/session.c cmd/device/session.c -o "$dir/session"
 export POCKETFLOW_DEVICE_FILE="$dir/reader-info"
 for scenario in touch hardware offline modal retry cancel rotate rotate-en noqr staleqr russian english missing other langchange nomodel invalidmodel modelnewline; do
     "$dir/device" "$scenario"
@@ -13,9 +18,11 @@ done
 # Darwin requires explicit permission to leave these weak SDK imports unresolved.
 set --
 if [ "$(uname -s)" = Darwin ]; then set -- -Wl,-U,_GetDeviceModel,-U,_GetSoftwareVersion; fi
-cc "$@" -Wall -Wextra -Werror -std=c11 -DWITHOUT_MODEL_API -Icmd/device build/test-device.c cmd/device/device.c -o "$dir/legacy"
+compile "$@" -DWITHOUT_MODEL_API tests/device/device.c cmd/device/device.c cmd/device/screen.c -o "$dir/legacy"
 "$dir/legacy" legacy
-for scenario in ready error crash; do
+for scenario in ready error retry crash; do
     "$dir/session" "$scenario"
 done
-python3 build/test-launcher.py
+python3 tests/device/launcher.py
+python3 tests/device/wifi.py
+python3 tests/device/release.py

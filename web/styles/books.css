@@ -1,0 +1,613 @@
+dialog:has(.cover-picker) {
+  width: min(660px, calc(100% - 24px));
+}
+.book-grid,
+.meta-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 12px;
+}
+.cover-search {
+  display: grid;
+  min-width: 0;
+}
+.meta-fields .field:first-child {
+  grid-column: 1 / -1;
+}
+
+.cover-search .book-grid .field:last-child {
+  grid-column: 1;
+}
+.catalog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.cover-search p:empty,
+.cover-grid:empty {
+  display: none;
+}
+.cover-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.cover-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+  border: 1px solid #b8c9d5;
+  border-radius: 6px;
+  padding: 6px;
+  min-width: 0;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cover-card img {
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+  background: #eff3f6;
+  border-radius: 3px;
+}
+.cover-card:hover {
+  border-color: #4886b1;
+}
+.cover-card[aria-pressed="true"] {
+  background: var(--blue-light);
+  border-color: var(--blue);
+}
+.cover-card[aria-pressed="true"]::after {
+  content: "✓ " attr(data-selected-label);
+  color: var(--blue);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.cover-title {
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+.pdf-size-actions {
+  grid-column: 1 / -1;
+}
+.cover-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.current-cover,
+.chosen-cover {
+  flex: 1 1 205px;
+  min-width: 0;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.chosen-cover {
+  background: var(--selected);
+  border-color: #82adf1;
+}
+.cover-comparison img {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+}
+.cover-comparison span {
+  flex: 1 1 92px;
+  min-width: 0;
+  font-weight: 600;
+}
+.cover-comparison small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.book-images {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.gallery-heading,
+.gallery-nav,
+.image-turns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gallery-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.gallery-heading h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+.gallery-nav span,
+.turn-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.image-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 9px;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+}
+.image-card.picked {
+  border-color: var(--blue);
+  background: var(--selected);
+}
+.image-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  background: var(--panel);
+  cursor: zoom-in;
+  border-radius: 5px;
+}
+.image-thumb img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  min-width: 0;
+}
+.image-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.image-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  background: #174272;
+  color: white;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.82rem;
+}
+.image-turns {
+  justify-content: space-between;
+  gap: 2px;
+}
+.image-card .pick-image {
+  min-height: 38px;
+  padding: 4px;
+}
+.pick-image[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.image-preview {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  background: var(--panel);
+  padding: 10px;
+}
+.image-preview img {
+  width: min(100%, 54vh);
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+dialog:has(.cover-picker) .modal-form,
+dialog:has(.cover-picker) .cover-picker {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 540px) {
+  .image-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .image-card {
+    padding: 6px;
+  }
+  .image-turns .icon-btn {
+    width: 33px;
+  }
+  .turn-value {
+    font-size: 0.83rem;
+  }
+}
+@media (max-width: 330px) {
+  .image-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+dialog[open]:has(#upload-sources, .editor-fields) {
+  --form-inset: clamp(14px, 3vw, 26px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(650px, calc(100% - 16px));
+  max-width: none;
+  max-height: min(92vh, 960px);
+  max-height: min(92dvh, 960px);
+  padding: 0;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.5;
+}
+dialog:has(#upload-sources, .editor-fields) .modal-head {
+  margin: 0;
+  padding: 10px var(--form-inset);
+  align-items: center;
+}
+dialog:has(#upload-sources, .editor-fields) .modal-head h2 {
+  font-size: 24px;
+}
+dialog:has(#upload-sources, .editor-fields) #close-dialog {
+  width: 44px;
+  height: 44px;
+}
+dialog:has(#upload-sources, .editor-fields) #dialog-body,
+dialog:has(#upload-sources, .editor-fields) .modal-form {
+  min-height: 0;
+  min-width: 0;
+}
+dialog:has(#upload-sources, .editor-fields) #dialog-body {
+  padding: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+dialog:has(#upload-sources, .editor-fields) .modal-form {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+}
+dialog:has(#upload-sources, .editor-fields) .path-note {
+  margin: 0;
+  padding: 11px var(--form-inset);
+  font-size: 16px;
+  background: #eff6fd;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+#upload-sources,
+.editor-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  padding: 0 var(--form-inset);
+  scroll-padding-block: 12px;
+}
+dialog:has(#upload-sources, .editor-fields) .modal-actions {
+  margin: 0;
+  padding: 12px var(--form-inset);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+dialog:has(#upload-sources, .editor-fields) .modal-actions .btn {
+  font-size: 16px;
+  min-height: 44px;
+}
+dialog:has(#upload-sources, .editor-fields) #dialog-error {
+  margin: 0 var(--form-inset) 8px;
+}
+.upload-book {
+  padding: 18px 0 26px;
+  min-width: 0;
+}
+.upload-book + .upload-book {
+  border-top: 2px solid #b8cad5;
+}
+.book-file {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.book-filename,
+.result-name,
+.inline-cover .chosen-cover {
+  overflow-wrap: anywhere;
+}
+.file-size,
+.upload-book .help {
+  font-size: 16px;
+  color: #516572;
+  font-weight: 400;
+}
+.upload-switch {
+  margin: 12px 0 20px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #eef3fa;
+  border: 1px solid #b1c5da;
+}
+.upload-mode-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  margin: 14px 0 0;
+}
+.upload-mode-status > span {
+  color: #465b69;
+}
+.upload-book .check {
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  white-space: normal;
+}
+.upload-book .check input {
+  margin: 0;
+  width: 20px;
+  height: 20px;
+}
+.upload-settings,
+.upload-edits {
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+.upload-names,
+.upload-book .meta-fields,
+.inline-cover .book-grid,
+.inline-cover .catalog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.upload-book .field,
+.upload-book .result-name {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.upload-book .field-label,
+.inline-cover h5 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.upload-book :is(input:not([type]), input[type="text"], select) {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.upload-book :is(input, button, select):disabled {
+  opacity: 1;
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+  cursor: default;
+  -webkit-text-fill-color: currentColor;
+}
+.upload-book fieldset:disabled {
+  color: #485b68;
+}
+.result-name {
+  padding: 10px 13px;
+  border-left: 3px solid #b6c9d6;
+  background: #f5f8fa;
+}
+.upload-edits h4,
+.editor-fields h4 {
+  margin: 24px 0 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 20px;
+  line-height: 1.35;
+}
+.format-checks {
+  display: grid;
+}
+.pdf-reading-mode {
+  margin-top: 12px;
+}
+.format-checks .layout-help {
+  margin: 0 0 6px 31px;
+  max-width: 60ch;
+  line-height: 1.5;
+}
+.inline-cover .cover-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 12px;
+}
+.inline-cover .cover-source-row > * {
+  flex: 1 1 185px;
+}
+.inline-cover .current-cover:has(img[hidden]) {
+  color: var(--muted);
+}
+.inline-cover .cover-file:has(input:disabled) {
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+}
+.editor-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-block: 16px;
+}
+.editor-fields h4 {
+  margin-top: 6px;
+}
+.edit-count {
+  margin: 10px 0;
+}
+.edit-count small {
+  display: block;
+  font-size: 0.95rem;
+}
+.saved-angle {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  background: #174272;
+  color: white;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.82rem;
+}
+dialog.pdf-preview.epub-preview[open] {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.epub-preview .modal-actions {
+  padding: 12px 16px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+dialog.pdf-preview[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: min(700px, calc(100% - 16px));
+  max-width: none;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow: hidden;
+}
+.pdf-preview .gallery-heading {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.pdf-preview .pdf-pages {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.pdf-preview .modal-head button {
+  width: 44px;
+  height: 44px;
+}
+.pdf-preview .gallery-nav {
+  margin-inline: auto;
+  gap: 6px;
+}
+.pdf-preview .gallery-nav input[type="text"] {
+  width: 4.5em;
+  min-height: 36px;
+  padding: 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pdf-preview .image-card {
+  align-content: start;
+}
+.pdf-preview .image-thumb img {
+  width: min(100%, 147px);
+}
+.pdf-preview .image-card .mini {
+  font-size: 1rem;
+  min-height: 40px;
+  padding: 4px;
+}
+.pdf-preview .pdf-pages > .help {
+  display: block;
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.inline-cover .cover-file,
+.inline-cover .catalog-controls .btn {
+  justify-self: start;
+  min-height: 44px;
+}
+.inline-cover .cover-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 13px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.inline-cover .cover-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.inline-cover .cover-file:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.inline-cover .cover-search {
+  margin-top: 20px;
+  gap: 16px;
+}
+.inline-cover h5 {
+  margin: 0;
+}
+.inline-cover .cover-title,
+.inline-cover .mini {
+  font-size: 16px;
+}
+.inline-cover .mini {
+  min-height: 44px;
+}
+@media (max-height: 460px) {
+  dialog[open]:has(#upload-sources, .editor-fields) {
+    display: block;
+    overflow-y: auto;
+  }
+  dialog:has(#upload-sources, .editor-fields) #dialog-body {
+    display: block;
+  }
+  #upload-sources,
+  .editor-fields {
+    overflow: visible;
+  }
+}
+@media (max-width: 480px) {
+  .book-grid,
+  .meta-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.upload-switch:has(:checked) {
+  background: var(--blue-light);
+  color: #084b89;
+  border-color: #74a2cd;
+}
+.upload-switch .check {
+  margin: 0;
+}
+.delete-list {
+  max-height: 190px;
+  overflow: auto;
+  margin: 0;
+  padding-left: 24px;
+  word-break: break-word;
+}
+.clipboard-proxy {
+  position: fixed;
+  left: -9999px;
+}

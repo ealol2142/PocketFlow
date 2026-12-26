@@ -7,8 +7,12 @@
   <title>PocketFlow · Управление библиотекой PocketBook</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="style.css">
-  <script defer src="i18n.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="styles/files.css">
+  <link rel="stylesheet" href="styles/device.css">
+  <link rel="stylesheet" href="styles/dialogs.css">
+  <link rel="stylesheet" href="styles/books.css">
+  <link rel="stylesheet" href="styles/responsive.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
   <div class="window">
@@ -162,6 +166,61 @@
     <div id="dialog-body"></div>
     <p class="error" id="dialog-error" role="alert" hidden></p>
   </dialog>
+  <template id="cover-picker">
+    <section class="cover-picker inline-cover">
+      <h4>Обложка</h4>
+      <div class="cover-comparison" role="status" aria-atomic="true">
+        <div class="current-cover"><img alt="" hidden><span></span></div>
+        <div class="chosen-cover" hidden>
+          <img alt="" hidden><span></span><button class="mini" type="button"></button>
+        </div>
+      </div>
+      <div class="cover-source-row">
+        <label class="field cover-file">
+          <span class="field-label">Выбрать файл…</span>
+          <input name="local-cover" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png">
+        </label>
+      </div>
+      <div class="edit-count help" role="status" hidden></div>
+      <p class="error" role="alert" hidden></p>
+    </section>
+  </template>
+  <template id="cover-search">
+    <div class="cover-search">
+      <h5>Поиск обложки в каталоге</h5>
+      <div class="book-grid"></div>
+      <div class="catalog-controls">
+        <fieldset class="choice-group"><legend>Каталог</legend></fieldset>
+        <button type="button" class="btn secondary">Найти варианты</button>
+      </div>
+      <p class="help" data-part="privacy">По нажатию читалка передаст поисковый запрос выбранному каталогу.</p>
+      <p class="help" role="status"></p>
+      <div class="cover-grid"></div>
+    </div>
+  </template>
+  <template id="image-dialog">
+    <dialog class="pdf-preview">
+      <div class="modal-head"><h2></h2></div>
+      <div class="pdf-pages"></div>
+    </dialog>
+  </template>
+  <template id="transfer-row">
+    <li>
+      <strong></strong>
+      <span class="transfer-status" role="status"></span>
+      <progress max="1" hidden></progress>
+    </li>
+  </template>
+  <template id="file-row">
+    <tr>
+      <td class="select-cell"><input type="checkbox"></td>
+      <td class="file-cell"></td>
+      <td class="type-cell"></td>
+      <td class="size-cell"></td>
+      <td class="date-cell"></td>
+      <td class="row-actions"><div class="row-buttons"></div></td>
+    </tr>
+  </template>
   <template id="upload-options">
     <form class="modal-form">
       <p class="path-note" id="upload-destination"></p>
@@ -185,7 +244,7 @@
           <fieldset class="choice-group" data-key="naming"><legend>Шаблон имени файла</legend></fieldset>
           <p class="result-name" data-part="name-preview"><span class="field-label">Имя на читалке</span><span data-part="filename"></span></p>
           <label class="field" data-part="manual-name" hidden><span class="field-label">Имя на читалке</span>
-            <input data-key="name" maxlength="255" autocomplete="off" disabled>
+            <input data-key="name" autocomplete="off" disabled>
           </label>
         </div>
         <p class="help" data-part="metastatus" role="status" hidden></p>

@@ -2,7 +2,6 @@ package epub
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -67,9 +66,6 @@ func (b *book) illustrations() []Illustration {
 	return images
 }
 
-var errImage = errors.New("invalid EPUB image selection")
-var errRotate = errors.New("unsupported EPUB image rotation")
-
 // Stream a single member without decoding the full book into the reader's RAM.
 func PreviewImage(filename, key string, send func(string, io.Reader) error) error {
 	b, err := openBook(filename)
@@ -92,7 +88,7 @@ func PreviewImage(filename, key string, send func(string, io.Reader) error) erro
 		defer r.Close()
 		return send(it.MIME, io.LimitReader(r, int64(f.UncompressedSize64)))
 	}
-	return errImage
+	return ErrImageSelection
 }
 
 // Use the source pixels directly when encoding to avoid a second full-size bitmap.
@@ -108,6 +104,7 @@ func (i turnedImage) Bounds() image.Rectangle {
 	}
 	return image.Rect(0, 0, b.Dy(), b.Dx())
 }
+
 func (i turnedImage) At(x, y int) color.Color {
 	b := i.Image.Bounds()
 	switch i.degrees {
@@ -121,16 +118,16 @@ func (i turnedImage) At(x, y int) color.Color {
 }
 
 func (b *book) imageData(name string, degrees int, forCover bool) ([]byte, error) {
-	if b.files[name].UncompressedSize64 > maxCover {
-		return nil, errRotate
+	if b.files[name].UncompressedSize64 > MaxCoverBytes {
+		return nil, ErrImageRotation
 	}
-	data, err := b.read(name, maxCover)
+	data, err := b.read(name, MaxCoverBytes)
 	if err != nil {
 		return nil, err
 	}
 	cfg, typ, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 8192 || cfg.Height > 8192 || int64(cfg.Width)*int64(cfg.Height) > maxPixels {
-		return nil, errRotate
+	if err != nil || !ValidImageSize(cfg.Width, cfg.Height) {
+		return nil, ErrImageRotation
 	}
 	if degrees == 0 && typ != "gif" {
 		return data, nil
@@ -138,12 +135,12 @@ func (b *book) imageData(name string, degrees int, forCover bool) ([]byte, error
 	source := bytes.NewReader(data)
 	img, _, err := image.Decode(source)
 	if err != nil {
-		return nil, errRotate
+		return nil, ErrImageRotation
 	}
 	if typ == "gif" && !forCover {
 		// Decode reads only the first frame. Do not silently flatten animations.
 		if marker, err := source.ReadByte(); err != nil || marker != 0x3b {
-			return nil, errRotate
+			return nil, ErrImageRotation
 		}
 	}
 	if degrees != 0 {
@@ -158,7 +155,7 @@ func (b *book) imageData(name string, degrees int, forCover bool) ([]byte, error
 	case typ == "gif":
 		err = gif.Encode(&out, img, nil)
 	default:
-		return nil, errRotate
+		return nil, ErrImageRotation
 	}
 	if err != nil {
 		return nil, err
@@ -178,14 +175,14 @@ func (p *plan) editImages(opts *Options) error {
 	for key, d := range opts.Rotations {
 		it, ok := byKey[key]
 		if !ok || (d != 90 && d != 180 && d != 270) {
-			return errImage
+			return ErrImageSelection
 		}
 		p.rotations[it.Name] = d
 	}
 	if opts.CoverKey != "" {
 		it, ok := byKey[opts.CoverKey]
 		if !ok || len(opts.Cover) != 0 {
-			return errImage
+			return ErrImageSelection
 		}
 		if !it.Cover {
 			data, err := p.b.imageData(it.Name, p.rotations[it.Name], true)
