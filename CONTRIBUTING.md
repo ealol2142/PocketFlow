@@ -57,6 +57,6 @@ The **Release** workflow exports the tagged source, sets the app version from th
 - `PocketFlow-PocketBook-Market.zip` exposes the same two ARM programs under `applications/.pocketflow/` for PB Community Market to detect. Keep the ZIP name stable across releases. The catalog manages the shortcut.
 - `SHA256SUMS` covers the installer, the app and both ZIPs. Extract `PocketFlow.app` from the Wi-Fi ZIP before checking all four hashes.
 
-After publication, the workflow downloads the release assets, verifies the hashes and compares the standalone installer with the one in the ZIP. It keeps versioned downloads on the `downloads` branch and updates the direct download links and README badge for the latest release.
+After publication, the workflow compares each uploaded file’s size and SHA-256 digest from GitHub with the local build. This keeps the initial verification out of the download counts. It also compares the standalone installer with the one in the ZIP. The site and README link to the latest release installer. The `downloads` branch retains versioned copies and serves the standalone app.
 
-For an existing tag, choose **Actions → Release → Run workflow**, select `master` and enter the tag. Retries verify an existing release without replacing its assets. Older tags keep their original set of checksums. Only tags with the [Market loader](build/templates/market.sh) build the catalog ZIP.
+For an existing tag, choose **Actions → Release → Run workflow**, select `master` and enter the tag. Recovery downloads the original release files for verification and can increment their counters. It leaves published assets intact. Older tags keep their original set of checksums. Only tags with the [Market loader](build/templates/market.sh) build the catalog ZIP.

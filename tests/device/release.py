@@ -15,7 +15,7 @@ from release import package
 MARKET = "PocketFlow-PocketBook-Market.zip"
 
 
-def check_package(with_installer, with_market=False):
+def check_package(with_installer, with_market=False, release_link=False):
     with TemporaryDirectory() as folder:
         source = Path(folder) / "source"
         dist = Path(folder) / "dist"
@@ -32,8 +32,9 @@ def check_package(with_installer, with_market=False):
         if with_installer:
             (source / "build").mkdir()
             (source / "build" / "pbi.py").write_bytes((ROOT / "build" / "pbi.py").read_bytes())
+            url = "/releases/latest/download/" if release_link else "/downloads/"
             (source / "README.md").write_text(
-                "## Install\n[Install](/downloads/PocketFlow.pbi)\n## Connect\nSkip this part"
+                f"## Install\n[Install]({url}PocketFlow.pbi)\n## Connect\nSkip this part"
             )
         if with_market:
             shutil.copytree(ROOT / "build" / "templates", source / "build" / "templates")
@@ -52,7 +53,11 @@ def check_package(with_installer, with_market=False):
         pack(ui, server, app)
         package(source, "v1.2.3", dist)
         notes = (dist / "notes.md").read_text()
-        assert f"/downloads/v1.2.3/PocketFlow.{'pbi' if with_installer else 'app'}" in notes
+        if release_link:
+            assert "/releases/download/v1.2.3/PocketFlow.pbi" in notes
+            assert "/releases/latest/" not in notes
+        else:
+            assert f"/downloads/v1.2.3/PocketFlow.{'pbi' if with_installer else 'app'}" in notes
         assert changes.read_text() in notes and "Skip this part" not in notes
         docs = {"LICENSE", "THIRD_PARTY.md", "vendor/LICENSE.txt"}
         with zipfile.ZipFile(dist / "PocketFlow-WiFi.zip") as bundle:
@@ -95,6 +100,6 @@ def check_package(with_installer, with_market=False):
                 raise AssertionError("A mixed-ABI catalog ZIP must not be published")
 
 
-check_package(with_installer=True, with_market=True)
+check_package(with_installer=True, with_market=True, release_link=True)
 check_package(with_installer=True)
 check_package(with_installer=False)

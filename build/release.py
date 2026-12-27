@@ -147,7 +147,11 @@ def package(source, tag, output):
     assets = [app]
     pbi = None
     if with_installer:
-        if f"/downloads/{tag}/PocketFlow.pbi" not in notes:
+        # Older tags link to the downloads branch. Both forms must pin the tag.
+        if not any(link in notes for link in (
+            f"/releases/download/{tag}/PocketFlow.pbi",
+            f"/downloads/{tag}/PocketFlow.pbi",
+        )):
             raise ValueError("Missing versioned installer link")
         subprocess.run([sys.executable, str(builder), str(app), version[1]], check=True)
         pbi = app.with_suffix(".pbi")

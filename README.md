@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi"><img src="docs/download.svg" width="260" height="46" alt="Download PocketFlow.pbi for PocketBook"></a>
+  <a href="https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.pbi"><img src="docs/download.svg" width="260" height="46" alt="Download PocketFlow.pbi for PocketBook"></a>
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@ If you don’t have PB Community Market on your reader yet, [install the catalog
 
 ### Reader browser (.pbi)
 
-**Download only [PocketFlow.pbi](https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi).** It includes the app and the menu icon. On the PB740-2 with firmware 6.8.4521, one restart completes setup.
+**Download only [PocketFlow.pbi](https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.pbi).** It includes the app and the menu icon. On the PB740-2 with firmware 6.8.4521, one restart completes setup.
 
 1. Close PocketFlow if it is running. Connect to Wi-Fi and open **Applications → Browser**.
 2. Open the menu beside the address bar, choose **Settings** and tap the current download folder. Select **Internal storage → Downloads** and confirm.

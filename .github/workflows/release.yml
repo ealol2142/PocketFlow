@@ -107,25 +107,36 @@ jobs:
           market=PocketFlow-PocketBook-Market.zip
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release view "$TAG" --json isDraft --jq '.isDraft == false' | grep -Fx true
+            # Recovery can involve a different build. Restore the published bytes.
+            gh release download "$TAG" --dir published -p PocketFlow-WiFi.zip -p SHA256SUMS
+            if unzip -Z1 published/PocketFlow-WiFi.zip | grep -Fx PocketFlow.pbi; then
+              gh release download "$TAG" --dir published -p PocketFlow.pbi
+            fi
+            if [[ -f "$market" ]]; then
+              gh release download "$TAG" --dir published -p "$market"
+            fi
           else
             assets=(PocketFlow-WiFi.zip SHA256SUMS)
             if [[ -f PocketFlow.pbi ]]; then assets+=(PocketFlow.pbi); fi
             if [[ -f "$market" ]]; then assets+=("$market"); fi
             gh release create "$TAG" --verify-tag --title "PocketFlow ${TAG#v}" \
               --notes-file notes.md "${assets[@]}"
+            # Check GitHub's stored digests without adding a download to each counter.
+            gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets' |
+              python3 ../build/verify_upload.py "${assets[@]}"
+            mkdir published
+            cp "${assets[@]}" published/
           fi
-          gh release download "$TAG" --dir published -p PocketFlow-WiFi.zip -p SHA256SUMS
           cd published
           unzip -p PocketFlow-WiFi.zip PocketFlow.app > PocketFlow.app
           if unzip -Z1 PocketFlow-WiFi.zip | grep -Fx PocketFlow.pbi; then
-            gh release download "$TAG" -p PocketFlow.pbi
             test -s PocketFlow.pbi
             unzip -p PocketFlow-WiFi.zip PocketFlow.pbi | cmp - PocketFlow.pbi
           fi
           # Tags predating the Market builder have no Market checksum.
           if [[ -f "../$market" ]]; then
             grep -F "  $market" SHA256SUMS
-            gh release download "$TAG" -p "$market"
+            test -s "$market"
           fi
           sha256sum --check SHA256SUMS
           gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

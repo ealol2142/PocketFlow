@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi"><strong>Скачать PocketFlow.pbi</strong></a> ·
+  <a href="https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.pbi"><strong>Скачать PocketFlow.pbi</strong></a> ·
   <a href="#pb-community-market">Установить через Market</a> ·
   <a href="https://ealol2142.github.io/PocketFlow/ru/">Сайт</a> ·
   <a href="README.md" lang="en">English</a> ·
@@ -48,7 +48,7 @@ PocketFlow работает на самой читалке. На компьют�
 
 ### Через браузер читалки (.pbi)
 
-Для установки через браузер читалки нужен только [PocketFlow.pbi](https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi). Внутри уже есть приложение и значок.
+Для установки через браузер читалки нужен только [PocketFlow.pbi](https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.pbi). Внутри уже есть приложение и значок.
 
 1. Закройте PocketFlow, если он запущен. На читалке откройте **Приложения → Браузер**.
 2. В меню рядом с адресной строкой откройте **Настройки**. Для загрузки файлов выберите **Внутренняя память → Downloads**.

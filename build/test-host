@@ -26,3 +26,4 @@ done
 python3 tests/device/launcher.py
 python3 tests/device/wifi.py
 python3 tests/device/release.py
+python3 tests/device/verify_upload.py

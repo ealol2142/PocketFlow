@@ -6,7 +6,7 @@
 {%- if page.lang == 'ru' -%}
   {%- assign guide = repo | append: '/blob/master/README.ru.md' -%}
 {%- endif -%}
-{%- assign download = repo | append: '/raw/refs/heads/downloads/PocketFlow.pbi' -%}
+{%- assign download = repo | append: '/releases/latest/download/PocketFlow.pbi' -%}
 {%- capture installer -%}<a href="{{ download }}">PocketFlow.pbi</a>{%- endcapture -%}
 {%- capture market_guide -%}<a href="https://github.com/misko903/pocketbook-market#install">{{ page.market_guide }}</a>{%- endcapture -%}
 <head>
