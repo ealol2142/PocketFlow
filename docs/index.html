@@ -14,16 +14,26 @@ download: Download .pbi
 guide: How to install
 device: Tested on PocketBook InkPad 3 Pro (PB740-2)
 illustration: A copy of Walden sent from the PocketFlow file manager to a PocketBook e-reader
-start: Set up PocketFlow
+start: Two ways to install PocketFlow
 mobile: Read these steps on your phone
 hint: This code opens the instructions on your phone. To send a book, scan the code on the reader after starting PocketFlow.
-steps:
-  - title: Download on the reader
-    text: Connect to Wi-Fi and open <b>Applications → Browser</b>. In browser settings, set the download folder to <b>Internal storage → Downloads</b>. Open this page and download [installer].
-  - title: Install and restart once
-    text: Open <b>Library → Folders → Downloads</b>. Tap <b>PocketFlow.pbi</b> and confirm. Wait for <b>Menu updated</b>, then restart. Keep the installer out of the applications folder.
-  - title: Transfer a book
-    text: Start <b>Applications → Services → PocketFlow</b>. On the same Wi-Fi, scan the QR code or type the address into a browser. Choose a folder, select <b>Upload</b> and send your book.
+market_guide: install the catalogue
+methods:
+  - id: market
+    title: PB Community Market
+    steps:
+      - If you don’t have Market yet, [market-guide] first. Connect your reader to Wi-Fi and open Market.
+      - Select <b>Tools → PocketFlow</b> and tap <b>Install</b>. If PocketFlow is missing from the list, choose <b>More → Settings → Refresh the catalogue</b> and check <b>Tools</b> again.
+      - Market downloads PocketFlow and adds its shortcut. If you don’t see the shortcut after installation, turn the reader off completely and back on.
+  - id: browser
+    title: Reader browser (.pbi)
+    steps:
+      - Connect to Wi-Fi and open <b>Applications → Browser</b>. In settings, set the download folder to <b>Internal storage → Downloads</b>.
+      - Open this page on the reader and download [installer]. Save it in <b>Downloads</b>, outside the applications folder.
+      - Open <b>Library → Folders → Downloads → PocketFlow.pbi</b> and confirm. Wait for <b>Menu updated</b>, then restart the reader once.
+transfer:
+  title: Send your first book
+  text: Open <b>Applications → Services → PocketFlow</b>. On the same Wi-Fi, scan the QR code or type the address into a browser. Choose a folder, select <b>Upload</b> and send your book.
 network: Use a trusted Wi-Fi network
 warning: Anyone who can reach the reader can read, change or delete shared files without a password. Tap <b>Stop</b> on the reader when you finish.
 alternative: Other installation options
@@ -39,6 +49,8 @@ faq: Common questions
 questions:
   - q: Will PocketFlow work on my PocketBook?
     a: We tested the InkPad 3 Pro (PB740-2) with firmware 6.8.4521, build B288. Other models and firmware versions are unverified. If your menu has no Services group, check General.
+  - q: Why can’t I find PocketFlow in PB Community Market?
+    a: Select <b>More → Settings → Refresh the catalogue</b>, then check <b>Tools</b> again. Market filters apps by model and firmware. PocketFlow is currently listed for Allwinner readers running firmware 6.x through 6.10.x.
   - q: Can I send books without converting them?
     a: Yes. Files keep their original format and name by default. Select <b>Adapt book</b> to convert PDF, FB2, FB2.ZIP, TXT or DOCX to EPUB. OCR can make mistakes, so keep the original if layout or exact wording matters.
   - q: What if the browser cannot connect?
@@ -46,7 +58,7 @@ questions:
   - q: Does PocketFlow send my books to the cloud?
     a: Transfers go directly between your browser and the reader. PocketFlow needs no account. If you choose to search for a cover, the search terms go to Apple Books or Open Library. You can also use your own picture.
   - q: How do I update the app?
-    a: Stop PocketFlow, download the latest <b>PocketFlow.pbi</b> and run it from <b>Downloads</b> as above. If GitHub will not open on the reader, the installation guide also covers a local download from a Mac.
+    a: Close PocketFlow. If you installed it through Market, choose <b>Updates → PocketFlow → Update</b> when a new version is available. For a browser installation, download the latest <b>PocketFlow.pbi</b> and run it from <b>Downloads</b>. The full guide also covers installation from a Mac.
 manual: Full guide
 releases: Releases
 feedback: Report a problem

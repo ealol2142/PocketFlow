@@ -15,6 +15,7 @@
   <a href="https://ealol2142.github.io/PocketFlow/">Website</a> ·
   <a href="README.ru.md" lang="ru">Инструкция на русском</a> ·
   <a href="#install">Install or update</a> ·
+  <a href="#pb-community-market">PB Community Market</a> ·
   <a href="https://github.com/ealol2142/PocketFlow/releases/latest">Release notes</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -39,7 +40,19 @@ You can also [connect the reader as a WebDAV drive](#connect) from macOS, Window
 
 ## Install
 
-### Install or update from the reader
+### PB Community Market
+
+If you don’t have PB Community Market on your reader yet, [install the catalogue](https://github.com/misko903/pocketbook-market#install) first. Market downloads PocketFlow and adds its shortcut. No manual PBI or ZIP download is needed.
+
+1. Connect your reader to Wi-Fi and open **PB Community Market**.
+2. Go to **Tools → PocketFlow**, tap **Install** and wait for the installation to finish.
+3. Open **Applications → Services → PocketFlow**. If the shortcut is missing, turn the reader off completely and back on.
+
+**Missing from Tools?** Choose **More → Settings → Refresh the catalogue**. Market filters apps by model and firmware. The [PocketFlow listing](https://github.com/misko903/pocketbook-market/blob/main/catalog/apps/pocketflow.json) currently covers Allwinner readers running firmware 6.x through 6.10.x.
+
+**Updates.** Close PocketFlow. When a new version is available in Market, select **Updates → PocketFlow → Update**.
+
+### Reader browser (.pbi)
 
 **Download only [PocketFlow.pbi](https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi).** It includes the app and the menu icon. On the PB740-2 with firmware 6.8.4521, one restart completes setup.
 
@@ -64,7 +77,7 @@ If the reader cannot load GitHub, use a Mac with Python 3 on the same trusted Wi
 
 1. On the Mac, download and extract [PocketFlow-WiFi.zip](https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow-WiFi.zip). Keep `PocketFlow.pbi`, `PocketFlow.app` and `PocketFlow-WiFi.command` together.
 2. Open Terminal in the extracted folder and run `python3 PocketFlow-WiFi.command`. Leave Terminal open.
-3. On the reader, set the browser download folder to **Downloads**. Open the local address printed in Terminal and download **PocketFlow.pbi**. Follow steps 4 and 5 above.
+3. On the reader, set the browser download folder to **Downloads**. Open the local address printed in Terminal and download **PocketFlow.pbi**. Follow steps 4 and 5 of the browser instructions above.
 4. Press **Ctrl+C** on the Mac to stop sharing. The helper stops automatically after one hour.
 
 For USB installation, copy `PocketFlow.app` to `applications/` and follow the standalone launch steps.
@@ -90,7 +103,7 @@ If the native screen fails, PocketFlow hands the built-in reader a temporary QR 
 
 ### Which download do I need?
 
-The **.pbi** installer is the simplest option on the reader. **PocketFlow-WiFi.zip** is the Mac helper bundle. **PocketFlow-PocketBook-Market.zip** is for PB Community Market, which manages the application’s menu entry. For a manual install use the [standalone app](#standalone-app-for-readers-that-cannot-open-pbi-files).
+With [PB Community Market](#pb-community-market), the catalogue downloads **PocketFlow-PocketBook-Market.zip** for you. For the reader’s browser, use **PocketFlow.pbi**. **PocketFlow-WiFi.zip** is the Mac helper bundle. If your reader cannot open PBI files, use the [standalone app](#standalone-app-for-readers-that-cannot-open-pbi-files).
 
 ### Applications menu and recovery
 

@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi"><strong>Скачать PocketFlow.pbi</strong></a> ·
+  <a href="#pb-community-market">Установить через Market</a> ·
   <a href="https://ealol2142.github.io/PocketFlow/ru/">Сайт</a> ·
   <a href="README.md" lang="en">English</a> ·
   <a href="https://github.com/ealol2142/PocketFlow/releases/latest">Последний релиз</a>
@@ -33,6 +34,20 @@ PocketFlow работает на самой читалке. На компьют�
 
 ## Установка и обновление
 
+### PB Community Market
+
+Если на читалке ещё нет PB Community Market, сначала [установите каталог](https://github.com/misko903/pocketbook-market#install). Market сам скачает PocketFlow и добавит ярлык. Вручную скачивать `.pbi` или ZIP для PocketFlow не нужно.
+
+1. Подключите читалку к Wi-Fi и откройте **PB Community Market**.
+2. Выберите **Tools → PocketFlow**, нажмите **Install** и дождитесь окончания установки.
+3. Откройте **Приложения → Сервисы → PocketFlow**. Если ярлык не появился, полностью выключите читалку и включите её снова.
+
+**Не видите PocketFlow в Tools?** Выберите **More → Settings → Refresh the catalogue**. Market учитывает модель и версию прошивки. Сейчас [в каталоге](https://github.com/misko903/pocketbook-market/blob/main/catalog/apps/pocketflow.json) PocketFlow доступен для читалок на платформе Allwinner с прошивкой 6.x до 6.10.x включительно.
+
+**Как обновить.** Закройте PocketFlow. Когда в Market появится новая версия, выберите **Updates → PocketFlow → Update**.
+
+### Через браузер читалки (.pbi)
+
 Для установки через браузер читалки нужен только [PocketFlow.pbi](https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.pbi). Внутри уже есть приложение и значок.
 
 1. Закройте PocketFlow, если он запущен. На читалке откройте **Приложения → Браузер**.
@@ -49,7 +64,7 @@ PocketFlow работает на самой читалке. На компьют�
 
 Если прошивка не поддерживает PBI, можно скопировать [PocketFlow.app](https://github.com/ealol2142/PocketFlow/raw/refs/heads/downloads/PocketFlow.app) в папку `applications` по USB. Запустите приложение через **Приложения → Пользовательские приложения** и перезагрузите читалку для регистрации значка.
 
-Архив **PocketFlow-PocketBook-Market.zip** предназначен для каталога PB Community Market. При ручной установке используйте установщик `.pbi` или отдельный `.app`.
+Архив **PocketFlow-PocketBook-Market.zip** скачивает сам [PB Community Market](#pb-community-market). При ручной установке используйте установщик `.pbi` или отдельный `.app`.
 
 ## Как подключить PocketBook как сетевой диск
 

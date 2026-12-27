@@ -8,6 +8,7 @@
 {%- endif -%}
 {%- assign download = repo | append: '/raw/refs/heads/downloads/PocketFlow.pbi' -%}
 {%- capture installer -%}<a href="{{ download }}">PocketFlow.pbi</a>{%- endcapture -%}
+{%- capture market_guide -%}<a href="https://github.com/misko903/pocketbook-market#install">{{ page.market_guide }}</a>{%- endcapture -%}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,14 +67,20 @@
     <section id="install" class="setup">
       <div class="wrap">
         <h2>{{ page.start }}</h2>
-        <ol class="columns">
-          {% for step in page.steps -%}
-          <li>
-            <h3>{{ step.title }}</h3>
-            <p>{{ step.text | replace: "[installer]", installer }}</p>
-          </li>
+        <div class="methods">
+          {% for method in page.methods -%}
+          <section id="{{ method.id }}">
+            <h3>{{ method.title }}</h3>
+            <ol>
+              {% for step in method.steps -%}
+              <li>{{ step | replace: "[installer]", installer | replace: "[market-guide]", market_guide }}</li>
+              {% endfor -%}
+            </ol>
+          </section>
           {% endfor -%}
-        </ol>
+        </div>
+        <h3>{{ page.transfer.title }}</h3>
+        <p>{{ page.transfer.text }}</p>
         <aside>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM12 8v4m0 4h.01"/></svg>
           <p><strong>{{ page.network }}.</strong> {{ page.warning }}</p>
