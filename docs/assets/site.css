@@ -30,8 +30,9 @@ h3 { font-size: 1.31rem; letter-spacing: -.027em; margin-bottom: .65rem; }
 
 .bar { min-height: 86px; gap: 2rem; border-bottom: 1px solid var(--line); font-weight: 600; }
 .bar a { color: var(--ink); }
-.brand { font-size: 1.6rem; font-weight: 780; letter-spacing: -.042em; margin-right: auto; }
-.brand span { color: #008371; }
+.brand { font-size: 1.6rem; font-weight: 780; letter-spacing: -.042em; margin-right: auto; line-height: 1.03; }
+.brand .flow { color: #008371; }
+.brand small { display: block; margin-top: .12em; font-size: max(.65rem, .49em); font-weight: 600; letter-spacing: .02em; color: var(--text); }
 .brand img { margin-right: 7px; }
 .brand:hover, .button:hover, .languages a:hover { text-decoration: none; }
 nav { gap: 2rem; }

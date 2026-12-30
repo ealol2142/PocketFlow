@@ -1,4 +1,4 @@
-PocketFlow ${tag} for **PocketBook InkPad 3 Pro (PB740-2, B288)**. Target firmware 6.8.4521.
+[PocketFlow for PocketBook](https://ealol2142.github.io/PocketFlow/) ${tag} targets **PocketBook InkPad 3 Pro (PB740-2, B288)** with firmware 6.8.4521.
 
 ${changes}
 

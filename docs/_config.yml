@@ -1,6 +1,6 @@
 url: https://ealol2142.github.io
 baseurl: /PocketFlow
 repository: ealol2142/PocketFlow
-title: PocketFlow
+title: PocketFlow for PocketBook
 exclude:
   - releases

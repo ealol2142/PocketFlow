@@ -119,7 +119,7 @@ jobs:
             assets=(PocketFlow-WiFi.zip SHA256SUMS)
             if [[ -f PocketFlow.pbi ]]; then assets+=(PocketFlow.pbi); fi
             if [[ -f "$market" ]]; then assets+=("$market"); fi
-            gh release create "$TAG" --verify-tag --title "PocketFlow ${TAG#v}" \
+            gh release create "$TAG" --verify-tag --title "PocketFlow for PocketBook ${TAG#v}" \
               --notes-file notes.md "${assets[@]}"
             # Check GitHub's stored digests without adding a download to each counter.
             gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets' |

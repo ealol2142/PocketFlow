@@ -1,9 +1,9 @@
 <p align="center">
   <img src="web/logo.svg" width="68" height="68" alt="">
 </p>
-<h1 align="center">PocketFlow · Wi-Fi file manager for PocketBook</h1>
+<h1 align="center">PocketFlow for PocketBook</h1>
 <p align="center">
-  Send books from your phone or computer to a PocketBook e-reader without a USB cable or cloud account.<br>
+  Send EPUBs and PDFs from your phone or computer to your e-reader over Wi-Fi, without a USB cable or cloud account.<br>
   Browse folders over WebDAV, edit EPUB covers and convert PDF to EPUB with local OCR.
 </p>
 
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ealol2142.github.io/PocketFlow/">Website</a> ·
+  <a href="https://ealol2142.github.io/PocketFlow/">PocketFlow website</a> ·
   <a href="README.ru.md" lang="ru">Инструкция на русском</a> ·
   <a href="#install">Install or update</a> ·
   <a href="#pb-community-market">PB Community Market</a> ·

@@ -1,16 +1,16 @@
 <p align="center">
   <img src="web/logo.svg" width="68" height="68" alt="">
 </p>
-<h1 align="center">PocketFlow · Файловый менеджер для PocketBook</h1>
+<h1 align="center">PocketFlow for PocketBook</h1>
 <p align="center">
-  Передавайте книги с телефона или компьютера на читалку по Wi-Fi без кабеля и облачного аккаунта.<br>
+  Передавайте EPUB и PDF с телефона или компьютера на читалку по Wi-Fi без кабеля и облачного аккаунта.<br>
   Открывайте папки через WebDAV, меняйте обложки EPUB и конвертируйте PDF в EPUB с распознаванием текста.
 </p>
 
 <p align="center">
   <a href="https://github.com/ealol2142/PocketFlow/releases/latest/download/PocketFlow.pbi"><strong>Скачать PocketFlow.pbi</strong></a> ·
   <a href="#pb-community-market">Установить через Market</a> ·
-  <a href="https://ealol2142.github.io/PocketFlow/ru/">Сайт</a> ·
+  <a href="https://ealol2142.github.io/PocketFlow/ru/">Сайт PocketFlow</a> ·
   <a href="README.md" lang="en">English</a> ·
   <a href="https://github.com/ealol2142/PocketFlow/releases/latest">Последний релиз</a>
 </p>

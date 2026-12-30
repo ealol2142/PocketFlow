@@ -1,4 +1,4 @@
-# Contributing to PocketFlow
+# Contributing to PocketFlow for PocketBook
 
 Use a short-lived branch based on `master`. Open a pull request against `master` with the problem, the change and how you tested it. Include the model and firmware for hardware-specific behavior. Keep personal libraries, local network addresses and serial numbers out of issues and test fixtures.
 
