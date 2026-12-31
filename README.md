@@ -151,6 +151,8 @@ You can also upload a JPEG or PNG or search Apple Books or Open Library. Searche
 
 **Reading a converted PDF**
 
+[Compare the original PDF and converted EPUB of *The Last Ferry*](https://ealol2142.github.io/PocketFlow/pdf-to-epub/#sample) on your reader before installing PocketFlow. Try resizing the text and following the footnote back to the first paragraph.
+
 - Paragraphs can continue across the original page boundaries. PocketFlow joins words split at line endings and removes recognized running headers, page numbers and rules. It divides long chapters into smaller files at section or paragraph boundaries.
 - For code examples, PocketFlow measures indentation from the positions of the characters. If a listing continues on a facing page, it can use the new margin to keep the same indentation. Where the alignment is unclear, PocketFlow keeps an image of the example.
 - Use the reader’s contents menu or tap a linked entry at the front of the book. PocketFlow matches PDF bookmarks to headings. If there are no bookmarks, it checks the printed contents against the headings in the book. Sections on the same PDF page can have separate destinations.

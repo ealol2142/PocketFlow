@@ -3,9 +3,16 @@ layout: guide
 permalink: /pdf-to-epub/
 lang: en
 title: Convert PDF to EPUB for PocketBook
-description: Choose reflowable text, local OCR or page images for your PocketBook. Select a cover and see why the OCR count can be smaller than the text page count.
+description: Try a PDF and its converted EPUB on your PocketBook. Learn how to resize text, recognize scans, select a cover and check footnotes and chapter links.
 heading: How to convert a PDF to EPUB for PocketBook
 lead: If you have to zoom in on each line of a PDF, try a reflowable EPUB. PocketFlow can extract paragraphs, keep diagrams as images and recognize scans in English and Russian. Your phone or computer does the conversion in its browser.
+sample:
+  label: Compare PDF and EPUB
+  title: The Last Ferry
+  file: last-ferry-en
+  text: Try this short story without installing PocketFlow. In the EPUB, enlarge the text, tap <b>[1]</b> for a note about a gull and follow <b>↩</b> back. The sentence about the tape recorder runs across two pages in the PDF and reads as one paragraph in the EPUB.
+  pdf: Original PDF
+  epub: Converted EPUB
 sections:
   - id: start
     title: Start with the original PDF
@@ -48,6 +55,9 @@ sections:
   - id: check
     title: Check a few pages on the reader
     label: Check EPUB
+    steps:
+      - In <i>The Last Ferry</i>, choose <b>The return trip</b> from the contents menu. It should open the second chapter.
+      - To reproduce the sample, use the first mode and set the first page as the cover. PocketFlow 1.5.0 extracted three text pages directly, so the sample needed no OCR. This version uses Russian headings for contents and notes even in an English book.
     text: Stop the server, then open <b>Library → Folders</b> and choose the new EPUB. Change the font size in a normal paragraph. Go to a chapter from the contents menu and check an illustration or code sample against the PDF.
     note: Matched notes have a return link marked <b>↩</b>. Page counts will change as text reflows. For a second attempt, give the new file a different name so you keep the first copy and its reading position.
 ---
