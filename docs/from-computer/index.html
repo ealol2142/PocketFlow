@@ -1,0 +1,48 @@
+---
+layout: guide
+permalink: /from-computer/
+lang: en
+title: Transfer books to PocketBook from a PC or Mac over Wi-Fi
+description: Send EPUB, FB2 and large PDF files to a PocketBook from Windows, macOS or Linux. Open the reader’s address in a browser, choose a folder and check the transfer.
+heading: How to transfer books from your computer to a PocketBook over Wi-Fi
+lead: Start PocketFlow on the reader and open the address it shows in your computer’s browser. Drag the files into the folder you want and select Upload to reader. You can do this at home without a USB cable, email or a cloud account.
+sections:
+  - id: connect
+    title: Find the address of your PocketBook
+    label: Connect
+    steps:
+      - <a href="../#install">Install PocketFlow</a> on the reader. Your computer only needs a browser.
+      - Join your home Wi-Fi on the reader. Your computer can use Wi-Fi or Ethernet on the same router as long as the two devices can reach each other.
+      - Open <b>Applications → Services → PocketFlow</b>. If the shortcut is missing, look in <b>General</b>. Keep the QR code on screen.
+      - In your computer’s browser, press <kbd>Ctrl + L</kbd> or <kbd>⌘ + L</kbd> on a Mac. Enter the full address on the reader, including <code>http://</code> and the port number. Press <kbd>Enter</kbd>.
+    note: An address like <code>http://192.0.2.10:8787</code> is just an example. Use the one on your reader. Leave off <code>/dav/</code> when you use a browser.
+  - id: files
+    title: Send one book or several files
+    label: Pick files
+    text: To test the transfer, <a href="../samples/last-ferry-en.epub" download>download The Last Ferry as an EPUB</a> to your computer. It has a cover and a footnote with a return link.
+    steps:
+      - Open the <b>Files</b> tab in your browser. Open a folder on the reader, or select <b>New folder</b>, name it and open it.
+      - Drag files from Windows File Explorer, Finder on a Mac or your Linux file manager into the PocketFlow window. You can also select <b>Upload</b> and choose your files.
+      - Check the destination folder. Leave <b>Unchanged</b> selected to keep the original file format and layout. Select <b>Upload to reader</b>.
+      - Keep the tab open until the transfer finishes. Check the filenames in the upload results.
+    note: To copy a folder with its subfolders, <a href="../webdav/">mount your PocketBook as a WebDAV drive</a> and use your file manager.
+  - id: large-pdf
+    title: What if the PDF is too large for email?
+    label: Large PDFs
+    text: Choose <b>Unchanged</b> to transfer the PDF directly over your home network and preserve diagrams, tables and page numbers. Check the free space at the bottom of the window first.
+    note: In PocketFlow 1.5.0 each original file must be smaller than 4 GiB. <a href="../pdf-to-epub/#sample">PDF to EPUB conversion</a> has lower limits of 192 MiB and 1,500 pages. For example, you can still transfer a 250 MiB PDF in its original format.
+  - id: library
+    title: Find your book on the reader
+    label: Library
+    text: Select <b>Device → Stop server</b>. Open <b>Library → Folders</b> on the reader and look in the folder you chose. If the title on the cover differs from what you see in the library, look for the saved filename.
+  - id: help
+    title: Why can’t my computer see my PocketBook?
+    label: Connection help
+    options:
+      - name: I see search results or an old page
+        detail: Read the address on your reader again. It can change when Wi-Fi reconnects. Enter the entire address in your browser’s address bar.
+      - name: The browser times out
+        detail: Check that PocketFlow is open and both devices are on the same network. Guest Wi-Fi can isolate devices. Turn Wi-Fi off and back on at the reader, restart PocketFlow and check the address.
+      - name: The book is on my phone
+        detail: You can <a href="../from-phone/#demo">send a book from your phone</a> without copying it to a computer first.
+---

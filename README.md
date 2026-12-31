@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://ealol2142.github.io/PocketFlow/">PocketFlow website</a> ·
-  <a href="README.ru.md" lang="ru">Инструкция на русском</a> ·
+  <a href="README.ru.md" lang="ru">Как скачать книги на PocketBook по Wi-Fi</a> ·
   <a href="https://ealol2142.github.io/PocketFlow/de/" lang="de">Deutsch</a> ·
   <a href="https://ealol2142.github.io/PocketFlow/pl/" lang="pl">Polski</a> ·
   <a href="#install">Install or update</a> ·
@@ -29,7 +29,9 @@
 2. Connect your phone or computer to the same trusted Wi-Fi network. Scan the QR code or enter the address shown on the reader in a browser.
 3. Open a folder and select **Upload**, or drag your books onto the page. Keep the original files or [prepare an EPUB](#prepare-a-book). Select **Upload to reader**.
 
-[Try a sample transfer from iPhone or Android](https://ealol2142.github.io/PocketFlow/from-phone/) before installing, or download the sample EPUB to try on your reader.
+- **On your phone**, [try a sample transfer from iPhone or Android](https://ealol2142.github.io/PocketFlow/from-phone/#demo) before installing.
+- **On your computer**, [send books from Windows, macOS or Linux](https://ealol2142.github.io/PocketFlow/from-computer/), including PDFs too large for email.
+- **On your reader**, [download The Last Ferry as a sample EPUB](https://ealol2142.github.io/PocketFlow/samples/last-ferry-en.epub).
 
 You can also [connect the reader as a WebDAV drive](https://ealol2142.github.io/PocketFlow/webdav/) from macOS, Windows or Linux. PocketFlow runs on the reader and needs no desktop client.
 

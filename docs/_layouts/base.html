@@ -7,12 +7,16 @@
 {%- assign home_path = home.url -%}
 {%- assign languages = site.pages | where: 'layout', 'home' | sort: 'language_order' -%}
 {%- assign route = page.url | remove_first: home_path -%}
-{%- if page.url == home_path -%}
+{%- if page.title contains 'PocketBook' -%}
+  {%- capture page_title -%}{{ page.title }} | PocketFlow{%- endcapture -%}
+{%- elsif page.url == home_path -%}
   {%- capture page_title -%}{{ site.title }} | {{ page.title }}{%- endcapture -%}
 {%- else -%}
   {%- capture page_title -%}{{ page.title }} | {{ site.title }}{%- endcapture -%}
-  {%- assign home_link = site.baseurl | append: home_path -%}
 {%- endif -%}
+{%- unless page.url == home_path -%}
+  {%- assign home_link = site.baseurl | append: home_path -%}
+{%- endunless -%}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

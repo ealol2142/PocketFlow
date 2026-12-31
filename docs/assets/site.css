@@ -41,7 +41,7 @@ nav { gap: 2rem; }
 .languages a:hover, .languages [aria-current] { background: #e7f0ff; color: #1147b1; }
 .github span { color: var(--blue); }
 
-.hero { display: grid; grid-template-columns: 48% 52%; align-items: center; padding: 3.9rem 0 4.4rem; }
+.hero { display: grid; grid-template-columns: 48% 52%; align-items: center; padding: 2.9rem 0 2.35rem; }
 h1 { font-size: 4rem; font-size: clamp(2.6rem, 5.35vw, 4.65rem); letter-spacing: -.036em; line-height: 1.045; }
 :lang(ru) h1 { font-size: clamp(2.45rem, 4.8vw, 4.18rem); }
 h1 span { display: block; color: var(--blue); white-space: nowrap; }
@@ -51,6 +51,44 @@ h1 span { display: block; color: var(--blue); white-space: nowrap; }
 .button { background: var(--blue); color: #fff; border-radius: 12px; min-height: 54px; padding: .9rem 1.4rem; gap: .55rem; box-shadow: 0 5px 10px #1246a822; }
 .button:hover { background: #0f3c9d; }
 .tested { margin-top: 1.15rem; font-size: .87rem; }
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+}
+.shortcuts li + li { border-left: 1px solid var(--line); }
+.shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: .45rem 1.4rem;
+  font-size: 1.08rem;
+  font-weight: 670;
+  line-height: 1.35;
+}
+.shortcuts a:hover { text-decoration: none; }
+.shortcuts a:hover > span { color: #0f3c9d; }
+.shortcuts a:hover svg { color: #008371; }
+.shortcuts small { display: block; font-size: .94rem; font-weight: 440; color: var(--text); margin-top: .22rem; }
+.shortcuts li:first-child a { padding-left: 0; }
+.shortcuts li:last-child a { padding-right: 0; }
+.device-guides { display: flex; flex-wrap: wrap; gap: .6rem 1.8rem; margin-top: .9rem; font-weight: 630; }
+@media (max-width: 980px) {
+  .shortcuts a { padding-inline: .8rem; gap: .65rem; font-size: 1rem; }
+  .shortcuts small { font-size: .87rem; }
+}
+@media (max-width: 780px) {
+  .shortcuts { grid-template-columns: 1fr; grid-row: 2; margin: 1.5rem auto 0; width: 100%; max-width: 29rem; text-align: left; }
+  .shortcuts li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .shortcuts li a { padding: .85rem 0; gap: 1rem; }
+  .shortcuts a > span { flex: 1; }
+  .shortcuts a > span > span { float: right; }
+}
 
 .setup, .features, .faq { padding-top: 4.2rem; padding-bottom: 4.2rem; }
 .setup { background: var(--light); border-block: 1px solid var(--line); }
@@ -91,7 +129,7 @@ footer span { margin-right: auto; }
   .button { padding-inline: 1rem; }
   .lead { font-size: 1.07rem; }
   .columns, .faq { gap: 1.65rem; }
-  .hero { padding-block: 3rem; }
+  .hero { padding-block: 2.5rem 2rem; }
   .phone { display: none; }
 }
 @media (min-width: 781px) and (max-width: 940px) {
@@ -104,7 +142,7 @@ footer span { margin-right: auto; }
   .bar { min-height: 70px; }
   nav { display: none; }
   .hero, .faq, .columns, .methods { grid-template-columns: 1fr; }
-  .hero { padding-block: 2.7rem 1.75rem; text-align: center; }
+  .hero { padding-block: 1.9rem 1.5rem; text-align: center; }
   h1, :lang(ru) h1 { font-size: clamp(2.4rem, 8.7vw, 3.45rem); max-width: 35rem; margin: auto; }
   .lead { margin: 1.1rem auto 1.5rem; }
   .actions { justify-content: center; gap: 1.2rem; }

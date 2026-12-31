@@ -64,6 +64,10 @@ layout: base
         {% unless page.demo -%}
         <a href="{{ start }}from-phone/">{{ home.transfer.guide }} <span aria-hidden="true">→</span></a>
         {% endunless -%}
+        {% assign computer = home.guide_root | default: home.url | append: 'from-computer/' -%}
+        {% unless page.url == computer -%}
+        <a href="{{ site.baseurl }}{{ computer }}">{{ home.transfer.computer }} <span aria-hidden="true">→</span></a>
+        {% endunless -%}
         {% for tool in home.tools -%}
         {% assign target = home.guide_root | default: home.url | append: tool.path | append: '/' -%}
         {% unless target == page.url -%}
