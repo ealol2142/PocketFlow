@@ -1,0 +1,48 @@
+{%- assign demo = page.demo -%}
+{%- assign cover = site.baseurl | append: '/samples/' | append: demo.filename | replace: '.epub', '.png' -%}
+<section id="demo" aria-labelledby="demo-title">
+  <h2 id="demo-title">{{ demo.title }}</h2>
+  <div data-demo hidden>
+    <p>{{ demo.intro }}</p>
+    <div class="walkthrough">
+      <div class="walk-bar">
+        <strong>PocketFlow</strong>
+        <span role="status" aria-atomic="true"></span>
+      </div>
+      {% for step in demo.steps -%}
+      <div data-step hidden data-action="{{ step.action | escape }}">
+        <div class="walk-location">
+          {% if forloop.index == 3 -%}
+          {{ demo.phone }} <span aria-hidden="true">›</span> Downloads
+          {% else -%}
+          {{ demo.folder }}{% unless forloop.first %} <span aria-hidden="true">›</span> Books{% endunless %}
+          {% endif -%}
+        </div>
+        <div class="walk-row">
+          {% if forloop.index <= 2 -%}
+          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 39V10q0-3 3-3h12l5 6h16q4 0 4 4v22z" fill="#d9ecff" stroke="#1554cc"/><path d="M4 18h40v21H4z" fill="#1754cc" stroke="#1554cc"/></svg>
+          <b>Books</b>
+          {% else -%}
+          <img src="{{ cover }}" width="42" height="63" alt="">
+          <div>
+            <b>{% if forloop.last %}{{ demo.book }}{% else %}{{ demo.filename }}{% endif %}</b>
+            {% if forloop.index == 4 %}<small>{{ demo.kind }}</small>{% endif %}
+            {% if forloop.last %}<small class="done">{{ demo.ready }}</small>{% endif %}
+          </div>
+          {% endif -%}
+        </div>
+        <p id="hint-{{ forloop.index }}">{{ step.hint }}</p>
+      </div>
+      {% endfor -%}
+      <div class="walk-controls">
+        <button type="button" data-previous>{{ demo.previous }}</button>
+        <button type="button" data-next></button>
+      </div>
+    </div>
+  </div>
+  <div class="walk-links">
+    <a href="{{ start }}#install">{{ demo.install }} <span aria-hidden="true">→</span></a>
+    <a href="{{ site.baseurl }}/samples/{{ demo.filename }}" download>{{ demo.sample }} <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<script src="{{ site.baseurl }}/assets/phone-demo.js" defer></script>

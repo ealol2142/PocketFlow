@@ -208,3 +208,64 @@ footer span { margin-right: auto; }
   .guide article { font-size: 1rem; }
   .guide dl { padding: 1rem; }
 }
+
+/* Local phone transfer walkthrough. The guide and sample also work without JS. */
+.walkthrough {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--light);
+}
+.walk-bar, .walk-controls, .walk-row, .walk-links {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.walk-bar, .walk-controls { justify-content: space-between; }
+.walk-bar { background: #1347b4; color: white; padding: .75rem 1.25rem; }
+.walk-bar strong { color: inherit; }
+.walk-bar span { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.walkthrough [data-step] { padding: 1rem 1.25rem 0; }
+.walk-location { color: var(--text); font-size: .95rem; font-weight: 600; }
+.walk-location span { margin-inline: .35rem; }
+.walk-row {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  min-height: 85px;
+  padding: .6rem 1rem;
+  margin: .5rem 0 1rem;
+  line-height: 1.4;
+}
+.walk-row img, .walk-row svg { flex: none; }
+.walk-row img { border-radius: 2px; }
+.walk-row small { display: block; margin-top: .1rem; color: var(--text); }
+.walk-row .done { color: #006856; font-weight: 600; }
+.walkthrough [data-step] p { line-height: 1.5; min-height: 3em; }
+.walk-controls { padding: 1rem 1.25rem 1.25rem; flex-wrap: wrap; }
+.walk-controls button {
+  cursor: pointer;
+  color: var(--blue);
+  background: white;
+  border: 1px solid #b5cdee;
+  border-radius: 10px;
+  padding: .65rem 1.1rem;
+  min-height: 46px;
+  font: inherit;
+  font-weight: 650;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.walk-controls button:disabled { opacity: .5; cursor: default; }
+.walk-controls [data-next] { background: var(--blue); color: white; border-color: var(--blue); }
+.walk-controls [data-next]:hover { background: #0f3c9d; }
+.walk-links { margin-top: 1rem; flex-wrap: wrap; gap: .75rem 1.65rem; font-weight: 630; font-size: 1rem; }
+@media (max-width: 540px) {
+  .walkthrough [data-step], .walk-bar, .walk-controls { padding-inline: .85rem; }
+  .walkthrough [data-step] p { min-height: 4.5em; }
+  .walk-controls { gap: .5rem; flex-wrap: nowrap; }
+  .walk-controls button { padding-inline: .7rem; }
+  .walk-row { gap: .7rem; padding-inline: .7rem; }
+  .walk-row, .walk-controls button { font-size: .94rem; }
+}

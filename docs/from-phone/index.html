@@ -1,0 +1,66 @@
+---
+layout: guide
+permalink: /from-phone/
+lang: en
+title: Send books to PocketBook from iPhone or Android
+description: Transfer an EPUB or PDF from your phone to a PocketBook over Wi-Fi. Try a sample upload, find the book on your reader and fix common connection problems.
+heading: How to send books from your phone to a PocketBook
+lead: Have an EPUB or PDF on your iPhone or Android phone? Install PocketFlow once on the e-reader. Then scan its QR code and pick a book in your phone’s browser. You can leave the USB cable and computer at home.
+demo:
+  label: Try a transfer
+  title: See how it works
+  intro: This example uses a sample book. It can’t access your files or connect to your reader.
+  previous: Back
+  folder: Internal storage
+  phone: Phone
+  filename: last-ferry-en.epub
+  book: The Last Ferry
+  kind: EPUB · Unchanged
+  ready: Sample complete
+  steps:
+    - hint: Open the folder where you want the book. Here we’ll use Books.
+      action: Open Books
+    - hint: Choose Upload to open the file picker on your phone.
+      action: Upload
+    - hint: Select the sample EPUB from Downloads.
+      action: Select EPUB
+    - hint: Check the destination and keep the original format.
+      action: Upload to reader
+    - hint: In the example, the book is in Books. Find it in Library → Folders.
+      action: Try again
+  sample: Download the sample EPUB
+  install: Install on your PocketBook
+sections:
+  - id: connect
+    title: Connect the phone and the reader
+    label: On your PocketBook
+    steps:
+      - <a href="../#install">Install PocketFlow</a> on the reader through PB Community Market or the reader’s browser. You don’t need an app on your phone.
+      - Connect both devices to the same trusted Wi-Fi network. On the reader, open <b>Applications → Services → PocketFlow</b>. On some devices, look in <b>General</b>.
+      - Leave PocketFlow open. Use the phone’s camera to scan the QR code <b>on the reader</b> and open the link. The QR code on the project website only opens the instructions.
+  - id: choose
+    title: Pick an EPUB or PDF on your phone
+    label: iPhone or Android
+    text: In the browser, open the folder on the reader where you want to save the book. Tap <b>Upload</b> and open the file picker.
+    options:
+      - name: iPhone or iPad
+        detail: Choose a file from <b>Files</b>. For a book downloaded in Safari, look in <b>Browse → Downloads</b>. If it’s missing, check Downloads in iCloud Drive. <a href="https://support.apple.com/en-us/102440">Find a download on iPhone</a>.
+      - name: Android
+        detail: Open the file manager and check <b>Downloads</b> or <b>Recent</b>. If you received the book in a chat, save it to the phone first. <a href="https://support.google.com/android/answer/9110661?hl=en">Find a file on Android</a>.
+    note: You need access to the actual book file. A title that opens only in a store’s app may not be available in the file picker. PocketFlow does not remove DRM.
+  - id: finish
+    title: Send the file and open it on PocketBook
+    label: Find your book
+    steps:
+      - Check the destination folder. Choose <b>Unchanged</b> to keep your EPUB or PDF as it is, then tap <b>Upload to reader</b>.
+      - Keep the page open until you see the transfer result. Check the saved filename, especially if a book with the same name was already there.
+      - Tap <b>Device → Stop server</b>. On the reader, open <b>Library → Folders</b> and go to the folder you chose.
+    note: Want larger type in a PDF? <a href="../pdf-to-epub/#sample">Compare a PDF and a reflowable EPUB</a> before converting a whole book.
+  - id: help
+    title: If the page won’t open
+    label: Connection help
+    steps:
+      - Enter the entire address shown on the reader in your browser’s address bar. Include <code>http://</code> and the port number. Use the current address each time you start PocketFlow.
+      - Check that the phone and reader are on the same Wi-Fi. Guest networks can block connections between devices. Allow local network access for the browser if prompted on your own network.
+      - If you still can’t connect, close PocketFlow, restart Wi-Fi on the reader and reopen PocketFlow. Scan the new code.
+---

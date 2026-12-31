@@ -27,6 +27,8 @@
 2. Connect your phone or computer to the same trusted Wi-Fi network. Scan the QR code or enter the address shown on the reader in a browser.
 3. Open a folder and select **Upload**, or drag your books onto the page. Keep the original files or [prepare an EPUB](#prepare-a-book). Select **Upload to reader**.
 
+[Try a sample transfer from iPhone or Android](https://ealol2142.github.io/PocketFlow/from-phone/) before installing, or download the sample EPUB to try on your reader.
+
 You can also [connect the reader as a WebDAV drive](https://ealol2142.github.io/PocketFlow/webdav/) from macOS, Windows or Linux. PocketFlow runs on the reader and needs no desktop client.
 
 **Tested on** · PocketBook InkPad 3 Pro (PB740-2), firmware 6.8.4521, B288. Other models and firmware versions are unverified. PocketFlow is an independent [open-source project](LICENSE).

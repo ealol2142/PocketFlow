@@ -10,6 +10,7 @@ layout: base
   <div class="guide-body">
     <nav class="guide-nav" aria-label="{{ home.jump }}">
       <strong>{{ home.jump }}</strong>
+      {% if page.demo %}<a href="#demo">{{ page.demo.label }}</a>{% endif %}
       {% if page.sample %}<a href="#sample">{{ page.sample.label }}</a>{% endif %}
       {% for part in page.sections -%}
       <a href="#{{ part.id }}">{{ part.label | default: part.title }}</a>
@@ -17,6 +18,7 @@ layout: base
       <a class="install-link" href="{{ start }}#install">{{ home.get_started }} <span aria-hidden="true">→</span></a>
     </nav>
     <article>
+      {% if page.demo %}{% include phone-demo.html %}{% endif %}
       {% if page.sample -%}
       {% assign sample = page.sample -%}
       {% assign file = site.baseurl | append: '/samples/' | append: sample.file -%}
@@ -59,6 +61,9 @@ layout: base
       <p class="tested">{{ home.device }}</p>
       <div class="related">
         <h2>{{ home.related }}</h2>
+        {% unless page.demo -%}
+        <a href="{{ start }}from-phone/">{{ home.transfer.guide }} <span aria-hidden="true">→</span></a>
+        {% endunless -%}
         {% for tool in home.tools -%}
         {% assign target = home.url | append: tool.path | append: '/' -%}
         {% unless target == page.url -%}
