@@ -27,7 +27,7 @@
 2. Connect your phone or computer to the same trusted Wi-Fi network. Scan the QR code or enter the address shown on the reader in a browser.
 3. Open a folder and select **Upload**, or drag your books onto the page. Keep the original files or [prepare an EPUB](#prepare-a-book). Select **Upload to reader**.
 
-You can also [connect the reader as a WebDAV drive](#connect) from macOS, Windows or Linux. PocketFlow runs on the reader and needs no desktop client.
+You can also [connect the reader as a WebDAV drive](https://ealol2142.github.io/PocketFlow/webdav/) from macOS, Windows or Linux. PocketFlow runs on the reader and needs no desktop client.
 
 **Tested on** · PocketBook InkPad 3 Pro (PB740-2), firmware 6.8.4521, B288. Other models and firmware versions are unverified. PocketFlow is an independent [open-source project](LICENSE).
 
@@ -134,7 +134,7 @@ For PDF conversions, **Author — Title** takes the destination folder into acco
 
 ### Images and covers
 
-**EPUB editor** · Open a book in **Files**. The editor shows its current cover or **No cover selected**. Open **Images in this book** to browse six images at a time, enlarge a preview or rotate it in 90° steps. Choose **Set as cover** if you want to replace the cover. Select **Apply** to return to the editor, then **Save a copy**. The original stays intact.
+**[Change an EPUB cover](https://ealol2142.github.io/PocketFlow/epub-cover/)** · Open a book in **Files**. The editor shows its current cover or **No cover selected**. Open **Images in this book** to browse six images at a time, enlarge a preview or rotate it in 90° steps. Choose **Set as cover** if you want to replace the cover. Select **Apply** to return to the editor, then **Save a copy**. The original stays intact.
 
 EPUB rotation supports JPEG, PNG and static GIF up to 8 MiB and 8 megapixels per image. For other browser-readable formats, rotation applies to the new cover only. Inline drawings inside chapter markup do not appear as separate files in the gallery.
 
@@ -147,7 +147,7 @@ EPUB rotation supports JPEG, PNG and static GIF up to 8 MiB and 8 megapixels per
 
 You can also upload a JPEG or PNG or search Apple Books or Open Library. Searches send the query to the selected catalog. Select a result before saving.
 
-**PDF conversion** runs on the computer or phone. In **Reflowable text with OCR for scans**, PocketFlow extracts digital text directly. A link, diagram or formula can share a page with searchable paragraphs. Complex regions are saved as image fragments in reading order. Pages that cannot be separated safely stay as full images. OCR runs on scans that lack usable text and can take several minutes or introduce errors. The transfer summary counts all pages with text and reports OCR separately. If the EPUB grows by more than 50% and 512 KiB, you can send either file or skip it. Password-protected PDFs can be transferred unchanged.
+**[PDF to EPUB conversion](https://ealol2142.github.io/PocketFlow/pdf-to-epub/)** runs on the computer or phone. In **Reflowable text with OCR for scans**, PocketFlow extracts digital text directly. A link, diagram or formula can share a page with searchable paragraphs. Complex regions are saved as image fragments in reading order. Pages that cannot be separated safely stay as full images. OCR runs on scans that lack usable text and can take several minutes or introduce errors. The transfer summary counts all pages with text and reports OCR separately. If the EPUB grows by more than 50% and 512 KiB, you can send either file or skip it. Password-protected PDFs can be transferred unchanged.
 
 **Reading a converted PDF**
 

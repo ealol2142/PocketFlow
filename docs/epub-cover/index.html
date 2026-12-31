@@ -1,0 +1,44 @@
+---
+layout: guide
+permalink: /epub-cover/
+lang: en
+title: Change an EPUB cover on PocketBook
+description: Check the cover inside an EPUB on your PocketBook, choose an illustration or upload a JPEG or PNG. Save a copy and check the large Home screen tile.
+heading: How to change an EPUB cover on PocketBook
+lead: A cover can look right inside an EPUB and still be missing from the large tile on the reader. Start by checking the image in the file. PocketFlow saves edits to a separate copy so you can compare both books.
+sections:
+  - id: inspect
+    title: Check the embedded cover
+    label: Current cover
+    steps:
+      - Open <b>Applications → Services → PocketFlow</b> on your reader. Connect your phone or computer to the same Wi-Fi and open the address on the QR screen.
+      - In <b>Files</b>, find the EPUB. Click the filename or choose <b>… → Edit EPUB</b>.
+      - Look for the <b>Current cover</b> thumbnail. If it looks right, skip to <a href="#home">checking the Home tile</a>. If you see <b>No cover selected</b>, choose a source below.
+  - id: sources
+    title: Choose a picture
+    label: Pictures
+    options:
+      - name: Inside the EPUB
+        detail: Open <b>Images in this book</b>. Enlarge a thumbnail to check it, rotate it if needed, choose <b>Set as cover</b> and then <b>Apply</b>. Drawings embedded directly in chapter markup may be missing from this gallery.
+      - name: A file on your phone or computer
+        detail: Use <b>Choose file…</b> to select a JPEG or PNG up to 8 MiB and 8 megapixels, with neither side longer than 8,192 pixels.
+      - name: A catalog search
+        detail: Check the title, author or ISBN. Choose Apple Books or Open Library, select <b>Find covers</b> and pick the matching edition. The selected catalog receives the search terms. The two local options above work without a catalog query.
+    note: If you are starting from a PDF, choose the cover during conversion. Open <b>PDF pages and images</b>, select the front page or an image and press <b>Set as cover</b>.
+  - id: save
+    title: Save and compare the copy
+    label: Save a copy
+    steps:
+      - Check the selected thumbnail before saving. Use <b>Filename for the copy</b> to give the new file a name you can find in the library.
+      - Select <b>Save a copy</b>. Look beside the original in the same folder. Reopen the new file in the editor to confirm the picture was saved.
+      - Stop the server. On the reader, use <b>Library → Folders</b> to open the copy, then return to Home. Reading position and annotations may stay with the original.
+  - id: home
+    title: If the big Home tile still shows text
+    label: Home screen
+    text: On the InkPad 3 Pro, the same EPUB could show its picture on a small tile while the first, larger tile showed the title. The difference alone cannot tell you whether the file’s cover is damaged.
+    note: Open the exact file from <b>Library → Folders</b> and compare it with the editor preview. If the preview is correct, try a separate copy. For a PDF conversion, you can also go back to the source PDF, select the cover again and save under a new filename. Keep the original until you have checked the result.
+  - id: hide
+    title: Hide the old tile safely
+    label: Old tile
+    text: On the PB740-2, press and hold the old tile on Home and choose <b>Remove from Home Screen</b>. This leaves the file in the library. <b>Delete</b> removes the book itself. If there is no option to hide just the tile, leave it in place.
+---

@@ -1,0 +1,54 @@
+---
+layout: base
+---
+{%- assign home = site.pages | where: 'layout', 'home' | where: 'lang', page.lang | first -%}
+{%- assign start = site.baseurl | append: home.url -%}
+<main class="wrap guide">
+  <a class="back" href="{{ start }}"><span aria-hidden="true">←</span> {{ site.title }}</a>
+  <h1>{{ page.heading }}</h1>
+  <p class="lead">{{ page.lead }}</p>
+  <div class="guide-body">
+    <nav class="guide-nav" aria-label="{{ home.jump }}">
+      <strong>{{ home.jump }}</strong>
+      {% for part in page.sections -%}
+      <a href="#{{ part.id }}">{{ part.label | default: part.title }}</a>
+      {% endfor -%}
+      <a class="install-link" href="{{ start }}#install">{{ home.get_started }} <span aria-hidden="true">→</span></a>
+    </nav>
+    <article>
+      {% for part in page.sections -%}
+      <section id="{{ part.id }}">
+        <h2>{{ part.title }}</h2>
+        {% if part.text %}<p>{{ part.text }}</p>{% endif %}
+        {% if part.steps -%}
+        <ol>
+          {% for step in part.steps %}<li>{{ step }}</li>{% endfor %}
+        </ol>
+        {% endif -%}
+        {% if part.options -%}
+        <dl>
+          {% for option in part.options -%}
+          <dt>{{ option.name }}</dt>
+          <dd>{{ option.detail }}</dd>
+          {% endfor -%}
+        </dl>
+        {% endif -%}
+        {% if part.note %}<p>{{ part.note }}</p>{% endif %}
+        {% if forloop.first -%}
+        <aside><p><strong>{{ home.network }}.</strong> {{ home.warning }}</p></aside>
+        {% endif -%}
+      </section>
+      {% endfor -%}
+      <p class="tested">{{ home.device }}</p>
+      <div class="related">
+        <h2>{{ home.related }}</h2>
+        {% for tool in home.tools -%}
+        {% assign target = home.url | append: tool.path | append: '/' -%}
+        {% unless target == page.url -%}
+        <a href="{{ site.baseurl }}{{ target }}">{{ tool.link }} <span aria-hidden="true">→</span></a>
+        {% endunless -%}
+        {% endfor -%}
+      </div>
+    </article>
+  </div>
+</main>

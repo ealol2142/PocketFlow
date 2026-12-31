@@ -1,0 +1,60 @@
+---
+layout: guide
+permalink: /webdav/
+lang: en
+title: Connect a PocketBook over WebDAV
+description: Open PocketBook folders over Wi-Fi in Finder, Windows File Explorer or GNOME Files. Get the correct WebDAV address and copy books in either direction.
+heading: Use your PocketBook as a network drive
+lead: PocketFlow runs a WebDAV server on the e-reader. You can copy a folder of books from your computer or drag an EPUB back to your desktop. You only need the reader and a trusted Wi-Fi network.
+sections:
+  - id: address
+    title: Find your WebDAV address
+    label: Address
+    steps:
+      - Open <b>Applications → Services → PocketFlow</b> on your PocketBook. If you have no Services group, check General. Leave the QR code on the screen.
+      - On a computer connected to the same Wi-Fi, type the full address from the reader into your browser. This opens the file manager.
+      - Open <b>Device → WebDAV</b>, select your operating system and click <b>Copy</b>. Paste that address into the file manager on your computer.
+    note: The connection uses plain HTTP. Keep it on your private network.
+  - id: examples
+    title: Which address goes where?
+    label: Examples
+    text: These examples use a placeholder address. Use the IP address and port on your own screen.
+    options:
+      - name: Browser
+        detail: <code>http://192.0.2.10:8787/</code>
+      - name: Finder or File Explorer
+        detail: <code>http://192.0.2.10:8787/dav/</code>
+      - name: GNOME Files
+        detail: <code>dav://192.0.2.10:8787/dav/</code>
+    note: The trailing <code>/dav/</code> selects the folder service. PocketFlow changes the prefix for GNOME when you select Linux.
+  - id: macos
+    title: macOS · Finder
+    label: macOS
+    steps:
+      - In Finder press <kbd>⌘K</kbd>, or choose <b>Go → Connect to Server</b>.
+      - Paste the macOS address including <code>/dav/</code> and click <b>Connect</b>. Choose <b>Guest</b> if prompted.
+      - Open the mounted volume in the sidebar. Copy a book to a folder you can find again on the reader.
+  - id: windows
+    title: Windows · File Explorer
+    label: Windows
+    steps:
+      - Right-click <b>This PC</b> in File Explorer and choose <b>Map network drive</b>.
+      - Paste the Windows address into <b>Folder</b>. Clear <b>Reconnect at sign-in</b> for a temporary connection and click <b>Finish</b>.
+    note: Windows may lack an active <a href="https://learn.microsoft.com/en-us/windows/whats-new/deprecated-features">WebClient service</a>. If the drive will not mount or Windows insists on credentials, use <b>Files → Upload</b> in the browser. PocketFlow has no password to enter.
+  - id: linux
+    title: Linux · GNOME Files
+    label: Linux
+    steps:
+      - In <b>Files</b>, open <b>Other Locations</b> and find <b>Connect to Server</b>.
+      - Paste the Linux address starting with <code>dav://</code>. Click <b>Connect</b> and open the folder you want.
+  - id: finish
+    title: Finish the transfer
+    label: Disconnect
+    text: Wait for the copy to finish, then eject or disconnect the volume on your computer. Choose <b>Device → Stop server</b> in the browser. On the reader, open <b>Library → Folders</b> and look in the destination folder.
+    note: WebDAV copies files as they are. To make a PDF reflow or change a cover, use the browser tools below.
+  - id: troubleshoot
+    title: If the reader won’t connect
+    label: Troubleshooting
+    text: Try the address without <code>/dav/</code> in your browser. If the file manager opens, copy the WebDAV address again for your operating system. An old bookmark can point to a previous address.
+    note: If the browser also fails, check that the reader is still showing the QR code and that your Wi-Fi allows devices to reach each other. Reconnect the reader to Wi-Fi, reopen PocketFlow and use the address it now displays.
+---

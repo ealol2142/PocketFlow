@@ -132,3 +132,42 @@ footer span { margin-right: auto; }
   .brand { font-size: 1.12rem; }
   .actions { flex-direction: column; }
 }
+
+.read-guide, .related a { display: inline-block; margin-top: .8rem; font-weight: 630; }
+.guide { max-width: 1060px; padding-block: 2.5rem 4rem; }
+.back { font-weight: 600; }
+.guide h1 { margin: 1.45rem 0 0; font-size: clamp(2.05rem, 4.65vw, 3.65rem); max-width: 18em; }
+.guide .lead { max-width: 44rem; margin: 1rem 0 2.25rem; }
+.guide-body { border-top: 1px solid var(--line); padding-top: 2.25rem; display: grid; grid-template-columns: 26% minmax(0, 1fr); gap: 6%; }
+.guide-nav { display: flex; flex-direction: column; gap: .8rem; align-items: flex-start; line-height: 1.4; }
+.guide-nav .install-link { border-top: 1px solid var(--line); margin-top: .55rem; padding-top: 1rem; font-weight: 630; }
+.guide article { max-width: 46rem; font-size: 1.075rem; line-height: 1.65; overflow-wrap: anywhere; }
+.guide section { scroll-margin-top: 1.2rem; margin-bottom: 2.2rem; }
+.guide h2 { font-size: clamp(1.48rem, 3vw, 1.9rem); margin-bottom: .9rem; }
+.guide p + p, .guide ol + p { margin-top: .85rem; }
+.guide ol { color: var(--text); padding-left: 1.45rem; }
+.guide li { margin-top: .6rem; padding-left: .35rem; }
+.guide li::marker { color: var(--blue); font-weight: 700; }
+.guide aside { margin-top: 1.3rem; background: var(--light); border-left: 4px solid #087f76; font-size: 1rem; }
+.guide dl { margin: 1.1rem 0; padding: 1.1rem 1.35rem; border-radius: 12px; border: 1px solid var(--line); }
+.guide dt { font-weight: 650; line-height: 1.4; }
+.guide dd { margin: .25rem 0 0; color: var(--text); }
+.guide dd + dt { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.guide code, .guide kbd { font-size: .91em; color: var(--ink); background: var(--light); border-radius: .3rem; padding: .12rem .25rem; }
+.related { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: 1.8rem; }
+.related h2 { margin: 0; }
+.related a { margin-right: 1.65rem; }
+@media (min-width: 781px) and (min-height: 620px) {
+  .guide-nav { position: sticky; top: 1.5rem; align-self: start; }
+}
+@media (max-width: 780px) {
+  .guide { padding-block: 1.65rem 2.5rem; }
+  .guide .lead { margin-bottom: 1.45rem; }
+  .guide-body { grid-template-columns: minmax(0, 1fr); gap: 1.85rem; padding-top: 1.35rem; }
+  .guide-nav { flex-direction: row; flex-wrap: wrap; gap: .45rem .95rem; }
+  .guide-nav a { padding-block: .15rem; }
+  .guide-nav strong { width: 100%; }
+  .guide-nav .install-link { width: 100%; padding: 0; margin-top: .2rem; border: 0; }
+  .guide article { font-size: 1rem; }
+  .guide dl { padding: 1rem; }
+}

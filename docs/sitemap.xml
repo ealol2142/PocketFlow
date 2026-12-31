@@ -1,8 +1,12 @@
 ---
 layout: null
 ---
+<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-{% for item in site.pages %}{% if item.layout == 'home' %}
-  <url><loc>{{ site.url }}{{ site.baseurl }}{{ item.url }}</loc></url>
-{% endif %}{% endfor %}
+{% assign pages = site.pages | sort: 'url' -%}
+{% for item in pages -%}
+{% if item.layout == 'home' or item.layout == 'guide' -%}
+  <url><loc>{{ site.url }}{{ site.baseurl }}{{ item.url | xml_escape }}</loc></url>
+{% endif -%}
+{% endfor -%}
 </urlset>

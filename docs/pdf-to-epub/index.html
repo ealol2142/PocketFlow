@@ -1,0 +1,53 @@
+---
+layout: guide
+permalink: /pdf-to-epub/
+lang: en
+title: Convert PDF to EPUB for PocketBook
+description: Choose reflowable text, local OCR or page images for your PocketBook. Select a cover and see why the OCR count can be smaller than the text page count.
+heading: How to convert a PDF to EPUB for PocketBook
+lead: If you have to zoom in on each line of a PDF, try a reflowable EPUB. PocketFlow can extract paragraphs, keep diagrams as images and recognize scans in English and Russian. Your phone or computer does the conversion in its browser.
+sections:
+  - id: start
+    title: Start with the original PDF
+    label: Select PDF
+    steps:
+      - Open <b>Applications → Services → PocketFlow</b> on the reader. Scan the QR code with your phone or type the address into a browser on the same Wi-Fi.
+      - Open the destination folder under <b>Files</b>. Select <b>Upload</b> and pick your PDF, or drag the file into the browser.
+      - Enable <b>Adapt book</b> for that file and select <b>EPUB</b>. Check the title, author and proposed filename.
+    note: PocketFlow can prepare PDFs up to 192 MiB and 1,500 pages. For a password-protected document or an exact copy of the printed layout, leave adaptation off and send the PDF unchanged.
+  - id: modes
+    title: Choose a conversion mode
+    label: Modes
+    options:
+      - name: Reflowable text with OCR for scans
+        detail: Start here for novels and textbooks. The reader can resize extracted text. PocketFlow uses text already in the PDF first, then tries OCR on scans. Formulas, diagrams and complex regions may stay as images.
+      - name: Text with snapshots of complex pages
+        detail: Use this for a mix of ordinary text and intricate layouts. You can resize text on the simpler pages. Scans and complex pages keep their printed appearance.
+      - name: All pages as images
+        detail: Choose this for a comic or a collection of diagrams. Each page keeps its layout. Changing the font size on the reader has no effect on these images.
+  - id: cover
+    title: Select a cover and send the book
+    label: Cover
+    steps:
+      - Open <b>Images and cover → PDF pages and images</b>. Find the front cover. If it is part of a spread, look under <b>Images</b> for a separate picture.
+      - Select <b>Set as cover</b>. Check that the thumbnail and its source appear in the upload form. Entering a page number only changes the preview.
+      - For a sideways page, turn its preview and choose <b>Rotate in book</b>. That page becomes an image. You can leave the cover unchanged.
+      - Choose <b>Upload to reader</b>. Keep the browser tab and PocketFlow open until the transfer finishes. OCR on a long scan can take several minutes.
+  - id: results
+    title: What the OCR number means
+    label: OCR report
+    text: Suppose a 330-page book shows <b>63 pages with text</b>, <b>57 with snapshots</b>, <b>267 image-only pages</b> and <b>2 OCR pages</b>.
+    options:
+      - name: 63 pages with text
+        detail: These pages have at least some reflowable text. The 57 with snapshots are already included in the 63.
+      - name: 2 pages recognized with OCR
+        detail: This counts pages where recognition supplied text. Text read directly from the PDF does not add to the OCR count.
+      - name: 267 pages with images only
+        detail: The reader cannot resize the lettering in these images. Check which mode you used. If you selected snapshots, try the first mode with the original PDF.
+    note: Keep the source file. Low contrast, unusual fonts or a dense table can make recognition unreliable, even in text mode.
+  - id: check
+    title: Check a few pages on the reader
+    label: Check EPUB
+    text: Stop the server, then open <b>Library → Folders</b> and choose the new EPUB. Change the font size in a normal paragraph. Go to a chapter from the contents menu and check an illustration or code sample against the PDF.
+    note: Matched notes have a return link marked <b>↩</b>. Page counts will change as text reflows. For a second attempt, give the new file a different name so you keep the first copy and its reading position.
+---
