@@ -63,6 +63,9 @@ layout: base
         <div class="device-guides">
           <a href="{{ site.baseurl }}{{ page.url }}from-phone/">{{ page.transfer.guide }} <span aria-hidden="true">→</span></a>
           <a href="{{ guides }}from-computer/">{{ page.transfer.computer }} <span aria-hidden="true">→</span></a>
+          {% if page.transfer.browser -%}
+          <a href="{{ guides }}browser/">{{ page.transfer.browser }} <span aria-hidden="true">→</span></a>
+          {% endif -%}
         </div>
         <aside>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM12 8v4m0 4h.01"/></svg>

@@ -250,6 +250,10 @@ footer span { margin-right: auto; }
 @media (max-width: 780px) {
   .guide { padding-block: 1.65rem 2.5rem; }
   .guide .lead { margin-bottom: 1.45rem; }
+  .guide-with-sample .back { display: none; }
+  .guide-with-sample h1 { margin-top: 0; }
+  .guide-with-sample .guide-nav strong { display: none; }
+  .guide-with-sample .guide-body { gap: 1.2rem; padding-top: 1rem; }
   .guide-body { grid-template-columns: minmax(0, 1fr); gap: 1.85rem; padding-top: 1.35rem; }
   .guide-nav { flex-direction: row; flex-wrap: wrap; gap: .45rem .95rem; }
   .guide-nav a { padding-block: .15rem; }

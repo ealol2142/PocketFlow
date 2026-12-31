@@ -3,7 +3,7 @@ layout: base
 ---
 {%- assign home = site.pages | where: 'layout', 'home' | where: 'lang', page.lang | first -%}
 {%- assign start = site.baseurl | append: home.url -%}
-<main class="wrap guide">
+<main class="wrap guide{% if page.sample %} guide-with-sample{% endif %}">
   <a class="back" href="{{ start }}"><span aria-hidden="true">←</span> {{ site.title }}</a>
   <h1>{{ page.heading }}</h1>
   <p class="lead">{{ page.lead }}</p>
@@ -35,6 +35,7 @@ layout: base
         </div>
       </section>
       {% endif -%}
+      {% assign warning_section = page.network_section | default: page.sections.first.id -%}
       {% for part in page.sections -%}
       <section id="{{ part.id }}">
         <h2>{{ part.title }}</h2>
@@ -53,7 +54,7 @@ layout: base
         </dl>
         {% endif -%}
         {% if part.note %}<p>{{ part.note }}</p>{% endif %}
-        {% if forloop.first -%}
+        {% if part.id == warning_section -%}
         <aside><p><strong>{{ home.network }}.</strong> {{ home.warning }}</p></aside>
         {% endif -%}
       </section>
@@ -68,6 +69,10 @@ layout: base
         {% unless page.url == computer -%}
         <a href="{{ site.baseurl }}{{ computer }}">{{ home.transfer.computer }} <span aria-hidden="true">→</span></a>
         {% endunless -%}
+        {% assign browser_path = home.url | append: 'browser/' -%}
+        {% if home.transfer.browser and page.url != browser_path -%}
+        <a href="{{ site.baseurl }}{{ browser_path }}">{{ home.transfer.browser }} <span aria-hidden="true">→</span></a>
+        {% endif -%}
         {% for tool in home.tools -%}
         {% assign target = home.guide_root | default: home.url | append: tool.path | append: '/' -%}
         {% unless target == page.url -%}

@@ -1,0 +1,45 @@
+---
+layout: guide
+permalink: /browser/
+lang: en
+title: How to download a book in the PocketBook browser and find it
+description: Download an EPUB or PDF directly to a PocketBook e-reader over Wi-Fi without a phone or computer. Try a sample book and find the saved file in your library.
+heading: How to download a book in the PocketBook browser
+lead: Open a link to an EPUB, FB2 or PDF on your e-reader over Wi-Fi. A direct download works without PocketFlow.
+network_section: phone
+sample:
+  label: Sample book
+  file: last-ferry-en
+  title: The Last Ferry
+  text: Choose EPUB for adjustable text or PDF for a fixed page layout.
+  epub: Download EPUB
+  pdf: Download PDF
+sections:
+  - id: download
+    label: Download
+    title: Download a book directly over Wi-Fi
+    steps:
+      - Connect your PocketBook to the internet over Wi-Fi and open <b>Applications → Browser</b>.
+      - Check the download folder in the browser settings. You can set it to <b>Internal storage → Downloads</b> so you know where to look.
+      - On the book page, choose a format. Try the <a href="#sample">sample above</a> or open <a href="https://www.gutenberg.org/ebooks/55219">The Prose Tales of Alexander Pushkin on Project Gutenberg</a> and select an EPUB.
+      - Confirm the folder if prompted. Open the downloads list in the browser menu and wait for the download to finish.
+  - id: folder
+    label: Find the file
+    title: Where did my PocketBook save the book?
+    text: Go to <b>Library → Folders</b> and open the folder you saw in the browser settings. If you chose <b>Downloads</b>, look there for <code>last-ferry-en.epub</code> or <code>last-ferry-en.pdf</code>. When the library is sorted by title, look for <i>The Last Ferry</i>.
+    note: Open the file, turn off Wi-Fi and turn a page. You can read the sample offline.
+  - id: issues
+    label: Troubleshooting
+    title: What if the book is missing?
+    options:
+      - name: The PDF opened in the browser
+        detail: Check the downloads list. If the file is missing, look for a download button in the preview or try the EPUB.
+      - name: I got an .acsm file
+        detail: This file lets you retrieve a protected book. Follow the store’s instructions to authorize your device. For the InkPad 3 Pro, see <a href="https://support.pocketbook-int.com/fw/740-2/u/6.8.2462/manual/ww/User_Manual_InkPad_3_Pro_EN.pdf#page=73">the protected books section of the PocketBook manual</a>.
+      - name: The only option is “Read online”
+        detail: Check whether the service offers a downloadable file. PocketFlow cannot transfer books that are available only inside an app.
+  - id: phone
+    label: Use a phone
+    title: What if the website won’t load on the reader?
+    text: If the sample works but the store page gets stuck, save the book on your phone and <a href="../from-phone/">scan the QR code to send it with PocketFlow</a>. If the file is already on a laptop, <a href="../from-computer/">drag it into the browser on your computer</a>.
+---

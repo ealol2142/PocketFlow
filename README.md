@@ -31,7 +31,7 @@
 
 - **On your phone**, [try a sample transfer from iPhone or Android](https://ealol2142.github.io/PocketFlow/from-phone/#demo) before installing.
 - **On your computer**, [send books from Windows, macOS or Linux](https://ealol2142.github.io/PocketFlow/from-computer/), including PDFs too large for email.
-- **On your reader**, [download The Last Ferry as a sample EPUB](https://ealol2142.github.io/PocketFlow/samples/last-ferry-en.epub).
+- **On your reader**, [learn how to download a book in the PocketBook browser](https://ealol2142.github.io/PocketFlow/browser/) or [download The Last Ferry as a sample EPUB](https://ealol2142.github.io/PocketFlow/samples/last-ferry-en.epub).
 
 You can also [connect the reader as a WebDAV drive](https://ealol2142.github.io/PocketFlow/webdav/) from macOS, Windows or Linux. PocketFlow runs on the reader and needs no desktop client.
 
