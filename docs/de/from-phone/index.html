@@ -1,0 +1,65 @@
+---
+layout: guide
+permalink: /de/from-phone/
+lang: de
+title: Bücher vom Handy aufs PocketBook übertragen
+description: So überträgst du EPUB und PDF vom iPhone oder Android-Handy per WLAN auf deinen PocketBook-Reader. Probiere die Schritte zuerst mit einem Beispielbuch aus.
+heading: Wie bekomme ich ein E-Book vom Handy aufs PocketBook?
+lead: Liegt die EPUB- oder PDF-Datei schon auf deinem Handy? Dann kannst du sie direkt im Browser auf den Reader übertragen. Du installierst PocketFlow nur auf dem PocketBook. Hier verwenden wir die englischen Schaltflächen der App.
+demo:
+  label: Beispiel
+  title: Eine Übertragung ausprobieren
+  intro: Das Beispiel läuft nur auf dieser Seite. Es greift weder auf deine Dateien noch auf deinen Reader zu.
+  previous: Zurück
+  folder: Internal storage
+  phone: Handy
+  filename: last-ferry-en.epub
+  book: The Last Ferry
+  kind: EPUB · Unchanged
+  ready: Beispiel abgeschlossen
+  steps:
+    - hint: Öffne den Zielordner auf dem Reader. Hier heißt er Books.
+      action: Books öffnen
+    - hint: Tippe auf Upload, um die Dateiauswahl deines Handys zu öffnen.
+      action: Upload
+    - hint: Wähle die EPUB-Datei im Ordner Downloads aus.
+      action: EPUB auswählen
+    - hint: Prüfe den Zielordner und behalte das ursprüngliche Format bei.
+      action: Upload to reader
+    - hint: Im Beispiel liegt das Buch jetzt im Ordner Books in der Bibliothek.
+      action: Noch einmal
+  sample: Beispiel-EPUB laden (EN)
+  install: Auf dem Reader installieren
+sections:
+  - id: connect
+    title: Handy und PocketBook verbinden
+    label: Verbindung
+    steps:
+      - <a href="../#install">Installiere PocketFlow</a> über den PB Community Market oder den Browser des Readers.
+      - Verbinde beide Geräte mit demselben privaten WLAN. Öffne auf dem Reader <b>Anwendungen → Dienste → PocketFlow</b>. Bei manchen Geräten findest du die App unter <b>Allgemein</b>.
+      - Lass PocketFlow geöffnet. Scanne den QR-Code <b>auf dem Reader</b> mit der Kamera deines Handys. Öffne den angezeigten Link. Der Code auf der Website führt nur zur Anleitung.
+  - id: choose
+    title: Die Datei auf dem Handy auswählen
+    label: iPhone oder Android
+    text: Öffne im Browser den Ordner, in dem das Buch auf dem Reader liegen soll. Tippe auf <b>Upload</b>.
+    options:
+      - name: iPhone oder iPad
+        detail: Wähle in der App <b>Dateien</b> unter <b>Durchsuchen</b> den Ordner <b>Downloads</b>. Sieh auch in iCloud Drive nach, falls du die Datei dort gespeichert hast. <a href="https://support.apple.com/de-de/102440">Downloads auf dem iPhone finden</a>.
+      - name: Android
+        detail: Schau im Dateimanager unter <b>Downloads</b> oder <b>Zuletzt verwendet</b> nach. Bücher aus einem Chat musst du unter Umständen erst auf dem Handy speichern. <a href="https://support.google.com/android/answer/9110661?hl=de">Dateien auf Android finden</a>.
+    note: Du brauchst die Buchdatei selbst. Titel, die nur in einer Shop-App verfügbar sind, erscheinen unter Umständen nicht in der Dateiauswahl. PocketFlow entfernt keinen Kopierschutz.
+  - id: finish
+    title: Das Buch senden und auf dem Reader öffnen
+    label: Buch finden
+    steps:
+      - Prüfe den Zielordner und lass <b>Unchanged</b> ausgewählt, wenn du das Originalformat behalten möchtest. Tippe auf <b>Upload to reader</b>.
+      - Warte auf die Bestätigung im Browser. Merk dir den gespeicherten Dateinamen, besonders wenn es im Ordner bereits eine gleichnamige Datei gab.
+      - Beende die Freigabe über <b>Device → Stop server</b>. Öffne auf dem Reader <b>Bibliothek → Ordner</b> und wechsle in den Zielordner.
+  - id: help
+    title: Was tun, wenn die Seite nicht lädt?
+    label: WLAN-Hilfe
+    steps:
+      - Gib die vollständige Adresse vom Bildschirm des Readers ein, einschließlich <code>http://</code> und Portnummer. Die Adresse kann sich beim nächsten Start ändern.
+      - Ein Gast-WLAN kann die direkte Verbindung zwischen Geräten verhindern. Nutze dein privates WLAN und erlaube dem Browser bei Bedarf den Zugriff auf das lokale Netzwerk.
+      - Schließe PocketFlow, schalte das WLAN am Reader aus und wieder ein und starte PocketFlow neu. Scanne den Code erneut.
+---

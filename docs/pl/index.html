@@ -1,0 +1,81 @@
+---
+layout: home
+permalink: /pl/
+lang: pl
+language: Polski
+locale: pl_PL
+language_order: 4
+guide_root: /
+title: Jak przesłać ebooki na czytnik PocketBook przez Wi-Fi
+description: Prześlij EPUB lub PDF z telefonu albo komputera na PocketBook przez Wi-Fi. Wybierz folder na czytniku w przeglądarce. Nie potrzebujesz kabla USB ani konta w chmurze.
+nav_install: Instalacja
+nav_features: Funkcje
+nav_faq: Pytania
+heading: Wyślij ebooki na PocketBook
+accent: przez Wi-Fi
+lead: Uruchom PocketFlow na czytniku i zeskanuj kod QR telefonem. Na komputerze wystarczy przeciągnąć książki do okna przeglądarki. Nie potrzebujesz kabla USB ani konta w chmurze.
+download: Pobierz .pbi
+guide: Jak zainstalować
+device: Sprawdzono na czytniku PocketBook InkPad 3 Pro (PB740-2)
+illustration: Przesyłanie pliku Walden.epub z menedżera plików PocketFlow na czytnik PocketBook
+start: Jak zainstalować PocketFlow na czytniku
+mobile: Otwórz instrukcję na telefonie
+hint: Ten kod prowadzi do instrukcji. Żeby przesłać książkę, zeskanuj kod wyświetlony na czytniku po uruchomieniu PocketFlow.
+market_guide: zainstaluj katalog według instrukcji po angielsku
+methods:
+  - id: market
+    title: Przez PB Community Market
+    steps:
+      - Połącz czytnik z Wi-Fi i otwórz Market. Jeśli jeszcze go nie masz, [market-guide].
+      - Wybierz <b>Tools → PocketFlow → Install</b>. Jeśli nie widzisz aplikacji, odśwież katalog w <b>More → Settings → Refresh the catalogue</b>. Sprawdź ponownie listę <b>Tools</b>.
+      - Market zainstaluje aplikację i doda skrót. Jeśli skrót się nie pojawi, wyłącz czytnik całkowicie i włącz go ponownie.
+  - id: browser
+    title: W przeglądarce czytnika
+    steps:
+      - Wybierz na czytniku <b>Aplikacje → Przeglądarka</b>. W ustawieniach wskaż folder pobierania <b>Pamięć wewnętrzna → Downloads</b>.
+      - Otwórz tę stronę na czytniku i pobierz [installer] do folderu <b>Downloads</b>. Nie zapisuj instalatora w folderze <b>applications</b>.
+      - Wybierz <b>Biblioteka → Foldery → Downloads → PocketFlow.pbi</b>. Potwierdź instalację. Po aktualizacji menu uruchom czytnik ponownie.
+transfer:
+  title: Prześlij pierwszą książkę
+  text: Na czytniku otwórz <b>Aplikacje → Usługi → PocketFlow</b>. Połącz telefon lub komputer z tą samą siecią Wi-Fi. Zeskanuj kod QR lub wpisz w przeglądarce adres z ekranu czytnika. Otwórz folder docelowy, wybierz <b>Upload</b>, wskaż książkę i naciśnij <b>Upload to reader</b>. Interfejs aplikacji jest dostępny po angielsku i rosyjsku.
+  guide: Jak przesłać książkę z iPhone’a lub telefonu z Androidem
+network: Korzystaj z zaufanej sieci Wi-Fi
+warning: Serwer nie wymaga hasła. Każdy, kto może połączyć się z czytnikiem, ma dostęp do udostępnionych plików i może je zmieniać lub usuwać. Po przesłaniu książek wybierz <b>Device → Stop server</b>.
+alternative: Inne metody instalacji (EN)
+features: Co jeszcze potrafi PocketFlow
+jump: Na tej stronie
+related: Więcej instrukcji po angielsku
+get_started: Zainstaluj PocketFlow
+tools:
+  - title: Dostęp do folderów z komputera
+    path: webdav
+    link: Konfiguracja WebDAV (EN)
+    text: Podłącz czytnik jako dysk sieciowy. W sekcji <b>Device → WebDAV</b> znajdziesz adres oraz instrukcje dla systemów macOS, Windows i Linux.
+  - title: Zmiana okładki EPUB
+    path: epub-cover
+    link: Jak zmienić okładkę (EN)
+    text: Popraw tytuł i nazwisko autora albo wybierz ilustrację z książki jako okładkę. PocketFlow zapisze osobną kopię i zachowa oryginał.
+  - title: Konwersja PDF do EPUB
+    path: pdf-to-epub
+    link: Porównaj PDF i EPUB (EN)
+    text: Przeglądarka przygotuje tekst, który dopasuje się do wybranej wielkości czcionki. Rozpoznawanie tekstu ze skanów działa po angielsku i rosyjsku. Strony o złożonym układzie można zachować jako obrazy.
+faq: Częste pytania
+questions:
+  - q: Czy PocketFlow zadziała na moim czytniku?
+    a: Aplikację sprawdzono na PocketBook InkPad 3 Pro (PB740-2) z oprogramowaniem 6.8.4521, kompilacja B288. Pozostałych modeli i wersji jeszcze nie przetestowano. Jeśli skrótu nie ma w sekcji „Usługi”, sprawdź też „Ogólne”.
+  - q: Czy potrzebuję konta Send-to-PocketBook?
+    a: Nie. Przeglądarka przesyła pliki bezpośrednio do czytnika. Jeśli skorzystasz z wyszukiwania okładek w internecie, wybrany katalog otrzyma treść zapytania.
+  - q: Dlaczego nie widzę aplikacji w katalogu Market?
+    a: Odśwież katalog i sprawdź sekcję <b>Tools</b>. Market filtruje aplikacje według modelu i wersji oprogramowania. PocketFlow jest dostępny w katalogu dla urządzeń z procesorem Allwinner i oprogramowaniem 6.x do wersji 6.10.x włącznie.
+  - q: Czy można wysłać PDF bez konwersji?
+    a: Tak. Opcja <b>Unchanged</b> pozwala zachować format i nazwę, jeśli w folderze nie ma już pliku o tej nazwie. PocketFlow nie usuwa zabezpieczeń DRM.
+  - q: Co zrobić, jeśli strona się nie otwiera?
+    a: Pozostaw PocketFlow włączony i sprawdź, czy oba urządzenia są w tej samej sieci Wi-Fi. Wpisz cały adres, łącznie z <b>http://</b> i numerem portu. Jeśli to nie pomoże, wyłącz i włącz Wi-Fi na czytniku, a następnie ponownie uruchom PocketFlow.
+  - q: Jak zaktualizować PocketFlow?
+    a: Zamknij PocketFlow. Jeśli aplikacja pochodzi z Marketu, wybierz <b>Updates → PocketFlow → Update</b>. Jeśli korzystasz z przeglądarki, pobierz aktualny plik <b>PocketFlow.pbi</b> i otwórz go z folderu <b>Downloads</b>.
+manual_path: '/blob/master/README.md'
+manual: Pełna instrukcja (EN)
+releases: Wersje
+feedback: Zgłoś problem
+independent: Niezależny projekt z otwartym kodem źródłowym
+---

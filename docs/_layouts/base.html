@@ -5,8 +5,8 @@
 {%- assign canonical = root | append: page.url -%}
 {%- assign home = site.pages | where: 'layout', 'home' | where: 'lang', page.lang | first -%}
 {%- assign home_path = home.url -%}
-{%- assign en_path = page.url | replace_first: '/ru/', '/' -%}
-{%- assign ru_path = '/ru' | append: en_path -%}
+{%- assign languages = site.pages | where: 'layout', 'home' | sort: 'language_order' -%}
+{%- assign route = page.url | remove_first: home_path -%}
 {%- if page.url == home_path -%}
   {%- capture page_title -%}{{ site.title }} | {{ page.title }}{%- endcapture -%}
 {%- else -%}
@@ -22,15 +22,22 @@
   <title>{{ page_title | escape }}</title>
   <meta name="description" content="{{ page.description | escape }}">
   <link rel="canonical" href="{{ canonical }}">
-  <link rel="alternate" hreflang="en" href="{{ root }}{{ en_path }}">
-  <link rel="alternate" hreflang="ru" href="{{ root }}{{ ru_path }}">
-  <link rel="alternate" hreflang="x-default" href="{{ root }}{{ en_path }}">
+  {% for language in languages -%}
+  {% assign path = language.url | append: route -%}
+  {% assign translation = site.pages | where: 'permalink', path | first -%}
+  {% if translation -%}
+  <link rel="alternate" hreflang="{{ language.lang }}" href="{{ root }}{{ path }}">
+  {% capture language_menu %}{{ language_menu }}
+      <a href="{{ site.baseurl }}{{ path }}" lang="{{ language.lang }}" hreflang="{{ language.lang }}" aria-label="{{ language.language }}" title="{{ language.language }}"{% if page.lang == language.lang %} aria-current="page"{% endif %}>{{ language.lang | upcase }}</a>{% endcapture -%}
+  {% endif -%}
+  {% endfor -%}
+  <link rel="alternate" hreflang="x-default" href="{{ root }}/{{ route }}">
   <link rel="icon" href="{{ site.baseurl }}/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{ site.baseurl }}/assets/site.css">
   <meta property="og:title" content="{{ page_title | escape }}">
   <meta property="og:description" content="{{ page.description | escape }}">
   <meta property="og:site_name" content="{{ site.title | escape }}">
-  <meta property="og:locale" content="{% if page.lang == 'ru' %}ru_RU{% else %}en_US{% endif %}">
+  <meta property="og:locale" content="{{ home.locale }}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ canonical }}">
   <meta property="og:image" content="{{ root }}/assets/pocketflow.png">
@@ -70,9 +77,7 @@
       <a href="{{ home_link }}#features">{{ home.nav_features }}</a>
       <a href="{{ home_link }}#faq">{{ home.nav_faq }}</a>
     </nav>
-    <div class="languages">
-      <a href="{{ site.baseurl }}{{ en_path }}" lang="en" hreflang="en" aria-label="English"{% if page.lang == 'en' %} aria-current="page"{% endif %}>EN</a>
-      <a href="{{ site.baseurl }}{{ ru_path }}" lang="ru" hreflang="ru" aria-label="Русский"{% if page.lang == 'ru' %} aria-current="page"{% endif %}>RU</a>
+    <div class="languages">{{ language_menu }}
     </div>
     <a class="github" href="{{ repo }}">GitHub <span aria-hidden="true">↗</span></a>
   </header>

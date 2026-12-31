@@ -1,0 +1,81 @@
+---
+layout: home
+permalink: /de/
+lang: de
+language: Deutsch
+locale: de_DE
+language_order: 3
+guide_root: /
+title: E-Books per WLAN auf den PocketBook-Reader übertragen
+description: EPUB und PDF vom Handy, Mac oder PC per WLAN direkt auf den PocketBook-Reader laden. Mit PocketFlow geht das im Browser, ohne USB-Kabel oder Cloud-Konto.
+nav_install: Installation
+nav_features: Funktionen
+nav_faq: Fragen
+heading: E-Books aufs PocketBook
+accent: per WLAN
+lead: Öffne PocketFlow auf dem E-Reader und scanne den QR-Code mit dem Handy. Am Computer kannst du Bücher direkt ins Browserfenster ziehen. Du brauchst weder USB-Kabel noch Cloud-Konto.
+download: .pbi herunterladen
+guide: So geht’s
+device: Getestet auf dem PocketBook InkPad 3 Pro (PB740-2)
+illustration: Die Datei Walden.epub wird aus dem Dateimanager von PocketFlow auf einen PocketBook-Reader übertragen
+start: PocketFlow auf dem Reader installieren
+mobile: Anleitung auf dem Handy öffnen
+hint: Dieser QR-Code führt zur Anleitung. Zum Übertragen von Büchern scannst du später den Code auf dem E-Reader.
+market_guide: Installationsanleitung für den Katalog (Englisch)
+methods:
+  - id: market
+    title: Über den PB Community Market
+    steps:
+      - Verbinde den Reader mit dem WLAN und öffne den Market. Falls er noch fehlt, hilft dir die [market-guide].
+      - Tippe auf <b>Tools → PocketFlow → Install</b>. Fehlt der Eintrag, aktualisiere den Katalog über <b>More → Settings → Refresh the catalogue</b>.
+      - Der Market installiert die App und ihren Menüeintrag. Ist er noch nicht sichtbar, schalte den Reader ganz aus und wieder ein.
+  - id: browser
+    title: Im Browser des Readers
+    steps:
+      - Öffne auf dem PocketBook <b>Anwendungen → Browser</b>. Wähle in den Einstellungen als Downloadordner <b>Interner Speicher → Downloads</b>.
+      - Rufe diese Seite auf dem E-Reader auf und speichere [installer] im Ordner <b>Downloads</b>. Lass den Ordner <b>applications</b> unverändert.
+      - Öffne <b>Bibliothek → Ordner → Downloads → PocketFlow.pbi</b>. Bestätige die Installation und warte, bis das Menü aktualisiert ist. Starte den Reader dann einmal neu.
+transfer:
+  title: Das erste Buch übertragen
+  text: Öffne auf dem Reader <b>Anwendungen → Dienste → PocketFlow</b>. Verbinde dein Handy oder deinen Computer mit demselben WLAN. Scanne den QR-Code oder gib die angezeigte Adresse im Browser ein. Öffne den Zielordner und tippe auf <b>Upload</b>. Wähle ein Buch und bestätige mit <b>Upload to reader</b>. Die Oberfläche gibt es auf Englisch und Russisch.
+  guide: Ein Buch vom iPhone oder Android-Handy übertragen
+network: Nur in einem vertrauenswürdigen WLAN verwenden
+warning: Es gibt kein Passwort. Wer den Reader im Netzwerk erreichen kann, kann auf freigegebene Dateien zugreifen, sie ändern und löschen. Beende die Freigabe danach mit <b>Device → Stop server</b>.
+alternative: Weitere Installationswege (EN)
+features: Was PocketFlow noch kann
+jump: Auf dieser Seite
+related: Weitere Anleitungen auf Englisch
+get_started: PocketFlow installieren
+tools:
+  - title: Ordner am Computer öffnen
+    path: webdav
+    link: WebDAV einrichten (EN)
+    text: Binde den Reader über WebDAV als Netzlaufwerk ein. Unter <b>Device → WebDAV</b> findest du die Adresse für macOS, Windows und Linux.
+  - title: EPUB-Cover ändern
+    path: epub-cover
+    link: Buchcover ersetzen (EN)
+    text: Korrigiere Titel und Autor oder verwende ein Bild aus dem Buch als Cover. PocketFlow speichert eine neue Kopie. Das Original bleibt erhalten.
+  - title: PDF in EPUB umwandeln
+    path: pdf-to-epub
+    link: PDF und EPUB vergleichen (EN)
+    text: Dein Browser bereitet den Text für verschiedene Schriftgrößen auf. Für Scans gibt es Texterkennung auf Englisch und Russisch. Seiten mit komplexem Layout lassen sich als Bild übernehmen.
+faq: Häufige Fragen
+questions:
+  - q: Funktioniert PocketFlow auf meinem PocketBook?
+    a: Getestet wurde das InkPad 3 Pro (PB740-2) mit Firmware 6.8.4521, Build B288. Andere Geräte und Firmwareversionen sind noch ungeprüft. Falls du die App nicht unter „Dienste“ findest, schau unter „Allgemein“ nach.
+  - q: Muss ich mich bei Send-to-PocketBook anmelden?
+    a: Nein. Du öffnest im Browser die lokale Adresse deines Readers. Die Datei geht direkt an den Reader. Nur wenn du online nach einem Cover suchst, erhält der ausgewählte Katalog deine Suchanfrage.
+  - q: Warum fehlt die App im Market?
+    a: Der Market filtert nach Gerät und Firmware. Aktualisiere den Katalog und schau unter <b>Tools</b> nach. PocketFlow ist dort für Geräte mit Allwinner-Prozessor und Firmware 6.x bis einschließlich 6.10.x gelistet.
+  - q: Kann ich eine PDF-Datei unverändert übertragen?
+    a: Ja. Mit <b>Unchanged</b> bleiben Format und Dateiname erhalten, sofern der Name im Zielordner noch frei ist. Für Bücher mit Kopierschutz gelten weiterhin die jeweiligen Einschränkungen.
+  - q: Warum lädt die Adresse im Browser nicht?
+    a: Lass PocketFlow auf dem Reader geöffnet. Prüfe, ob beide Geräte im selben WLAN sind. Gib die Adresse mit <b>http://</b> und der Portnummer ein. Hilft das nicht, schalte das WLAN am Reader aus und wieder ein und starte PocketFlow erneut.
+  - q: Wie aktualisiere ich die App?
+    a: Beende PocketFlow. Wenn du den Market benutzt hast, wähle dort <b>Updates → PocketFlow → Update</b>. Für die Installation per Browser lädst du die aktuelle <b>PocketFlow.pbi</b> erneut herunter und öffnest sie aus dem Ordner <b>Downloads</b>.
+manual_path: '/blob/master/README.md'
+manual: Anleitung (EN)
+releases: Versionen
+feedback: Problem melden
+independent: Unabhängiges Open-Source-Projekt
+---

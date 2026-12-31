@@ -74,7 +74,7 @@ layout: base
           </svg>
           <h3>{{ tool.title }}</h3>
           <p>{{ tool.text }}</p>
-          <a class="read-guide" href="{{ site.baseurl }}{{ page.url }}{{ tool.path }}/">{{ tool.link }} <span aria-hidden="true">→</span></a>
+          <a class="read-guide" href="{{ site.baseurl }}{{ page.guide_root | default: page.url }}{{ tool.path }}/">{{ tool.link }} <span aria-hidden="true">→</span></a>
         </div>
         {% endfor -%}
       </div>

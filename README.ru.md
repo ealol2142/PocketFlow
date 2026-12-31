@@ -12,6 +12,8 @@
   <a href="#pb-community-market">Установить через Market</a> ·
   <a href="https://ealol2142.github.io/PocketFlow/ru/">Сайт PocketFlow</a> ·
   <a href="README.md" lang="en">English</a> ·
+  <a href="https://ealol2142.github.io/PocketFlow/de/" lang="de">Deutsch</a> ·
+  <a href="https://ealol2142.github.io/PocketFlow/pl/" lang="pl">Polski</a> ·
   <a href="https://github.com/ealol2142/PocketFlow/releases/latest">Последний релиз</a>
 </p>
 

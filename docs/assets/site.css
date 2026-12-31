@@ -86,12 +86,19 @@ footer span { margin-right: auto; }
 @media (max-width: 980px) {
   .wrap { width: 91%; }
   .bar, nav { gap: 1.2rem; }
+  .languages a { padding-inline: 8px; }
   .actions { gap: .9rem; font-size: 1rem; }
   .button { padding-inline: 1rem; }
   .lead { font-size: 1.07rem; }
   .columns, .faq { gap: 1.65rem; }
   .hero { padding-block: 3rem; }
   .phone { display: none; }
+}
+@media (min-width: 781px) and (max-width: 940px) {
+  .bar nav { gap: .8rem; font-size: .9rem; }
+  .bar { gap: 1rem; }
+  .brand { font-size: 1.36rem; }
+  .languages a { padding-inline: 6px; }
 }
 @media (max-width: 780px) {
   .bar { min-height: 70px; }
@@ -125,6 +132,11 @@ footer span { margin-right: auto; }
   .faq summary { font-size: 1.05rem; }
   .columns > * { padding-left: 2.8rem; }
   .features svg { margin-left: -2.8rem; }
+}
+@media (max-width: 460px) {
+  .bar { flex-wrap: wrap; padding-block: .9rem; }
+  .languages { order: 1; width: 100%; }
+  .languages a { flex: 1; text-align: center; padding-block: .45rem; }
 }
 @media (max-width: 355px) {
   .bar { gap: .5rem; }

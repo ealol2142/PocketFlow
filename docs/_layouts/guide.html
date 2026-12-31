@@ -65,7 +65,7 @@ layout: base
         <a href="{{ start }}from-phone/">{{ home.transfer.guide }} <span aria-hidden="true">→</span></a>
         {% endunless -%}
         {% for tool in home.tools -%}
-        {% assign target = home.url | append: tool.path | append: '/' -%}
+        {% assign target = home.guide_root | default: home.url | append: tool.path | append: '/' -%}
         {% unless target == page.url -%}
         <a href="{{ site.baseurl }}{{ target }}">{{ tool.link }} <span aria-hidden="true">→</span></a>
         {% endunless -%}

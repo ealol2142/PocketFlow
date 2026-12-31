@@ -1,0 +1,65 @@
+---
+layout: guide
+permalink: /pl/from-phone/
+lang: pl
+title: Jak przesłać ebook z telefonu na PocketBook
+description: Prześlij EPUB lub PDF z iPhone’a albo telefonu z Androidem na czytnik PocketBook przez Wi-Fi. Przećwicz wysyłanie pliku bez instalacji i sprawdź, gdzie go znaleźć.
+heading: Jak przesłać ebook z telefonu na czytnik PocketBook?
+lead: Jeśli masz już plik EPUB lub PDF w telefonie, możesz przesłać go przez przeglądarkę bez użycia komputera. PocketFlow instalujesz tylko na czytniku. W instrukcji podajemy nazwy przycisków z angielskiej wersji aplikacji.
+demo:
+  label: Przykład
+  title: Wypróbuj przesyłanie książki
+  intro: To przykład z gotowym plikiem. Strona nie ma dostępu do Twoich plików ani do czytnika.
+  previous: Wstecz
+  folder: Internal storage
+  phone: Telefon
+  filename: last-ferry-en.epub
+  book: The Last Ferry
+  kind: EPUB · Unchanged
+  ready: Koniec przykładu
+  steps:
+    - hint: Otwórz folder na czytniku. W przykładzie wybieramy Books.
+      action: Otwórz Books
+    - hint: Wybierz Upload, żeby przejrzeć pliki w telefonie.
+      action: Upload
+    - hint: Wskaż przykładowy plik EPUB w folderze pobierania.
+      action: Wybierz EPUB
+    - hint: Sprawdź folder docelowy i zachowaj oryginalny format.
+      action: Upload to reader
+    - hint: W tym przykładzie książka jest już w folderze Books w bibliotece.
+      action: Powtórz
+  sample: Pobierz przykładowy EPUB (EN)
+  install: Zainstaluj na czytniku
+sections:
+  - id: connect
+    title: Połącz telefon z czytnikiem
+    label: Połączenie
+    steps:
+      - <a href="../#install">Zainstaluj PocketFlow</a> przez PB Community Market lub w przeglądarce czytnika.
+      - Połącz oba urządzenia z tą samą domową siecią Wi-Fi. Na czytniku wybierz <b>Aplikacje → Usługi → PocketFlow</b>. Na niektórych urządzeniach skrót jest w sekcji <b>Ogólne</b>.
+      - Nie zamykaj aplikacji. Zeskanuj aparatem telefonu kod QR <b>z ekranu czytnika</b> i otwórz link. Kod na stronie projektu prowadzi tylko do instrukcji.
+  - id: choose
+    title: Wybierz na telefonie plik EPUB lub PDF
+    label: iPhone lub Android
+    text: W przeglądarce otwórz folder na czytniku, w którym ma się znaleźć książka. Naciśnij <b>Upload</b>.
+    options:
+      - name: iPhone lub iPad
+        detail: W aplikacji <b>Pliki</b> wybierz <b>Przeglądaj</b> i poszukaj folderu <b>Pobrane</b>. Sprawdź też folder pobierania w iCloud Drive. <a href="https://support.apple.com/pl-pl/102440">Gdzie znaleźć pobrane pliki na iPhonie</a>.
+      - name: Android
+        detail: W menedżerze plików sprawdź <b>Pobrane</b> i <b>Ostatnie</b>. Jeśli książka przyszła przez komunikator, najpierw zapisz ją na telefonie. <a href="https://support.google.com/android/answer/9110661?hl=pl">Jak znaleźć plik na urządzeniu z Androidem</a>.
+    note: Potrzebujesz pliku z książką. Jeśli tytuł jest dostępny tylko w aplikacji księgarni, może się nie pojawić na liście. PocketFlow nie usuwa zabezpieczeń DRM.
+  - id: finish
+    title: Wyślij plik i otwórz książkę
+    label: Gdzie jest książka
+    steps:
+      - Sprawdź folder docelowy. Żeby zachować format pliku, pozostaw opcję <b>Unchanged</b> i naciśnij <b>Upload to reader</b>.
+      - Poczekaj na potwierdzenie w przeglądarce. Sprawdź zapisaną nazwę, zwłaszcza jeśli w folderze był już plik o tej samej nazwie.
+      - Wybierz <b>Device → Stop server</b>. Na czytniku otwórz <b>Biblioteka → Foldery</b> i przejdź do wybranego folderu.
+  - id: help
+    title: Co zrobić, jeśli strona się nie otwiera?
+    label: Problemy z Wi-Fi
+    steps:
+      - Wpisz w przeglądarce cały adres z ekranu czytnika razem z <code>http://</code> i numerem portu. Adres może się zmienić po ponownym uruchomieniu aplikacji.
+      - Sieć dla gości może blokować połączenia między urządzeniami. Połącz oba urządzenia z domową siecią Wi-Fi. Jeśli przeglądarka poprosi o dostęp do sieci lokalnej, zezwól na niego w swojej zaufanej sieci.
+      - Zamknij PocketFlow, wyłącz i ponownie włącz Wi-Fi na czytniku. Uruchom PocketFlow i jeszcze raz zeskanuj kod.
+---
