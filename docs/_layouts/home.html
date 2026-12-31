@@ -55,6 +55,9 @@ layout: base
               <li>{{ step | replace: "[installer]", installer | replace: "[market-guide]", market_guide }}</li>
               {% endfor -%}
             </ol>
+            {% if method.listing -%}
+            <a href="https://misko903.github.io/pocketbook-market/#pocketflow">{{ method.listing }} <span aria-hidden="true">↗</span></a>
+            {% endif -%}
           </section>
           {% endfor -%}
         </div>

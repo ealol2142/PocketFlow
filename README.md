@@ -54,7 +54,7 @@ If you don’t have PB Community Market on your reader yet, [install the catalog
 2. Go to **Tools → PocketFlow**, tap **Install** and wait for the installation to finish.
 3. Open **Applications → Services → PocketFlow**. If the shortcut is missing, turn the reader off completely and back on.
 
-**Missing from Tools?** Choose **More → Settings → Refresh the catalogue**. Market filters apps by model and firmware. The [PocketFlow listing](https://github.com/misko903/pocketbook-market/blob/main/catalog/apps/pocketflow.json) currently covers Allwinner readers running firmware 6.x through 6.10.x.
+**Missing from Tools?** Choose **More → Settings → Refresh the catalogue**. Market filters apps by model and firmware. The [PocketFlow listing](https://misko903.github.io/pocketbook-market/#pocketflow) currently covers Allwinner readers running firmware 6.x through 6.10.x.
 
 **Updates.** Close PocketFlow. When a new version is available in Market, select **Updates → PocketFlow → Update**.
 

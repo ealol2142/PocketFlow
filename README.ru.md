@@ -48,7 +48,7 @@ PocketFlow работает на самой читалке. На компьют�
 2. Выберите **Tools → PocketFlow**, нажмите **Install** и дождитесь окончания установки.
 3. Откройте **Приложения → Сервисы → PocketFlow**. Если ярлык не появился, полностью выключите читалку и включите её снова.
 
-**Не видите PocketFlow в Tools?** Выберите **More → Settings → Refresh the catalogue**. Market учитывает модель и версию прошивки. Сейчас [в каталоге](https://github.com/misko903/pocketbook-market/blob/main/catalog/apps/pocketflow.json) PocketFlow доступен для читалок на платформе Allwinner с прошивкой 6.x до 6.10.x включительно.
+**Не видите PocketFlow в Tools?** Выберите **More → Settings → Refresh the catalogue**. Market учитывает модель и версию прошивки. По данным [карточки PocketFlow в Market](https://misko903.github.io/pocketbook-market/#pocketflow), приложение доступно для читалок на платформе Allwinner с прошивкой 6.x до 6.10.x включительно.
 
 **Как обновить.** Закройте PocketFlow. Когда в Market появится новая версия, выберите **Updates → PocketFlow → Update**.
 
